@@ -1,0 +1,39 @@
+{
+  "app_title": "ਵਿਦਿਆਰਥੀ",
+
+  "greeting_morning": "ਸਤਿ ਸ਼੍ਰੀ ਅਕਾਲ 👋",
+  "greeting_afternoon": "ਨਮਸਤੇ 👋",
+  "greeting_evening": "ਸਤਿ ਸ੍ਰੀ ਅਕਾਲ ਸ਼ਾਮ ਨੂੰ 👋",
+  "home_subtitle": "ਅੱਜ ਤੁਸੀਂ ਕੀ ਪੜ੍ਹਨਾ ਚਾਹੁੰਦੇ ਹੋ?",
+  "quick_tools": "ਝਟ-ਪਟ ਟੂਲ",
+  "multi_language": "ਬਹੁਭਾਸ਼ੀ",
+
+  "card_generate_notes": "ਨੋਟਸ ਬਣਾਓ",
+  "card_generate_notes_sub": "ਏ.ਆਈ. ਦੀ ਮਦਦ ਨਾਲ",
+  "card_saved_notes": "ਸੇਵ ਕੀਤੇ ਨੋਟਸ",
+  "card_saved_notes_sub": "ਤੁਹਾਡੀ ਲਾਇਬ੍ਰੇਰੀ",
+  "card_photomath": "ਫੋਟੋਮੈਥ",
+  "card_photomath_sub": "ਸਕੈਨ ਕਰੋ ਤੇ ਹੱਲ ਕਰੋ",
+  "card_timetable": "ਟਾਈਮ-ਟੇਬਲ",
+  "card_timetable_sub": "ਕਲਾਸਾਂ ਦੀ ਯੋਜਨਾ",
+  "card_scan_qr": "ਕਿਊਆਰ ਸਕੈਨ",
+  "card_scan_qr_sub": "ਨੋਟਸ ਇਮਪਰਟ ਕਰੋ",
+  "card_scan_pdf": "ਪੀਡੀਐਫ ਸਕੈਨ",
+  "card_scan_pdf_sub": "ਹੱਥ-ਲਿਖਤ ਨੋਟਸ",
+
+  "login_title": "ਦੁਬਾਰਾ ਸਵਾਗਤ ਹੈ",
+  "login_subtitle": "ਸਿੱਖਣਾ ਜਾਰੀ ਰੱਖਣ ਲਈ ਲਾਗਇਨ ਕਰੋ।",
+  "phone": "ਫ਼ੋਨ ਨੰਬਰ",
+  "phone_error": "ਕਿਰਪਾ ਕਰਕੇ ਠੀਕ ਫ਼ੋਨ ਨੰਬਰ ਦਿਓ",
+  "login": "ਲਾਗਇਨ",
+  "continue_guest": "ਗੈਸਟ ਵਜੋਂ ਜਾਰੀ ਰੱਖੋ",
+
+  "profile": "ਪ੍ਰੋਫ਼ਾਈਲ",
+  "logout": "ਲਾਗਆਉਟ",
+  "profile_full_name": "ਪੂਰਾ ਨਾਮ",
+  "profile_class": "ਕਲਾਸ / ਗ੍ਰੇਡ",
+  "profile_school": "ਸਕੂਲ / ਸੰਸਥਾ",
+  "app_language": "ਐਪ ਭਾਸ਼ਾ",
+  "save_details": "ਵੇਰਵੇ ਸੇਵ ਕਰੋ",
+  "profile_saved": "ਪ੍ਰੋਫ਼ਾਈਲ ਅੱਪਡੇਟ ਹੋ ਗਈ"
+}

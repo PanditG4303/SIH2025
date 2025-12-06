@@ -1,0 +1,39 @@
+{
+  "app_title": "विद्यार्थी",
+
+  "greeting_morning": "सुप्रभात 👋",
+  "greeting_afternoon": "नमस्कार 👋",
+  "greeting_evening": "शुभ संध्या 👋",
+  "home_subtitle": "आज आप क्या पढ़ना चाहते हैं?",
+  "quick_tools": "त्वरित साधन",
+  "multi_language": "बहुभाषा",
+
+  "card_generate_notes": "नोट्स बनाएं",
+  "card_generate_notes_sub": "एआई द्वारा",
+  "card_saved_notes": "सहेजे गए नोट्स",
+  "card_saved_notes_sub": "आपकी लाइब्रेरी",
+  "card_photomath": "फोटोमैथ",
+  "card_photomath_sub": "स्कैन करें और हल करें",
+  "card_timetable": "टाइम-टेबल",
+  "card_timetable_sub": "कक्षाएँ योजना बनाएं",
+  "card_scan_qr": "क्यूआर स्कैन",
+  "card_scan_qr_sub": "नोट्स आयात करें",
+  "card_scan_pdf": "पीडीएफ स्कैन",
+  "card_scan_pdf_sub": "हस्तलिखित नोट्स",
+
+  "login_title": "वापस स्वागत है",
+  "login_subtitle": "आगे सीखने के लिए लॉगिन करें।",
+  "phone": "मोबाइल नंबर",
+  "phone_error": "कृपया सही मोबाइल नंबर लिखें",
+  "login": "लॉगिन",
+  "continue_guest": "मेहमान के रूप में जारी रखें",
+
+  "profile": "प्रोफाइल",
+  "logout": "लॉगआउट",
+  "profile_full_name": "पूरा नाम",
+  "profile_class": "कक्षा / ग्रेड",
+  "profile_school": "स्कूल / संस्थान",
+  "app_language": "ऐप भाषा",
+  "save_details": "विवरण सहेजें",
+  "profile_saved": "प्रोफाइल अपडेट हो गई"
+}
