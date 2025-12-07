@@ -18,8 +18,7 @@ class HomeScreenWrapper extends StatefulWidget {
 
   // Helper to access state from child widgets
   static _HomeScreenWrapperState of(BuildContext context) {
-    final state =
-        context.findAncestorStateOfType<_HomeScreenWrapperState>();
+    final state = context.findAncestorStateOfType<_HomeScreenWrapperState>();
     if (state == null) {
       throw Exception(
           'HomeScreenWrapper state not found. Make sure HomeScreenWrapper is an ancestor.');
@@ -51,10 +50,15 @@ class _HomeScreenWrapperState extends State<HomeScreenWrapper> {
   }
 
   Future<void> _loadProfilePhoto() async {
-    final prefs = await SharedPreferences.getInstance();
-    setState(() {
-      _profilePhotoPath = prefs.getString('profile_photo') ?? "";
-    });
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (!mounted) return;
+      setState(() {
+        _profilePhotoPath = prefs.getString('profile_photo') ?? "";
+      });
+    } catch (e) {
+      debugPrint('Failed to load profile photo: $e');
+    }
   }
 
   // expose jumpTo for children to switch tabs while preserving the wrapper
@@ -65,13 +69,13 @@ class _HomeScreenWrapperState extends State<HomeScreenWrapper> {
 
   void _openProfileDrawer() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    
+
     // Open drawer from right side
     showGeneralDialog(
       context: context,
       barrierDismissible: true,
       barrierLabel: 'Profile Drawer',
-      barrierColor: Colors.black.withOpacity(0.3),
+      barrierColor: Colors.black.withAlpha(77), // ~0.3 opacity
       transitionDuration: const Duration(milliseconds: 300),
       pageBuilder: (context, animation, secondaryAnimation) {
         return Align(
@@ -120,7 +124,8 @@ class _HomeScreenWrapperState extends State<HomeScreenWrapper> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final File? imgFile = _profilePhotoPath.isNotEmpty ? File(_profilePhotoPath) : null;
+    final File? imgFile =
+        _profilePhotoPath.isNotEmpty ? File(_profilePhotoPath) : null;
     final hasPhoto = imgFile != null && imgFile.existsSync();
 
     return Scaffold(
@@ -148,12 +153,13 @@ class _HomeScreenWrapperState extends State<HomeScreenWrapper> {
                 shape: BoxShape.circle,
                 boxShadow: [
                   BoxShadow(
-                    color: (isDark ? AppColors.salmonDark : AppColors.salmon).withOpacity(0.4),
+                    color: (isDark ? AppColors.salmonDark : AppColors.salmon)
+                        .withAlpha(102), // ~0.4 opacity
                     blurRadius: 12,
                     offset: const Offset(0, 4),
                   ),
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.1),
+                    color: Colors.black.withAlpha(26), // ~0.1 opacity
                     blurRadius: 4,
                     offset: const Offset(0, 2),
                   ),
@@ -161,7 +167,8 @@ class _HomeScreenWrapperState extends State<HomeScreenWrapper> {
               ),
               child: CircleAvatar(
                 radius: 18,
-                backgroundColor: isDark ? AppColors.salmonDark : AppColors.salmon,
+                backgroundColor:
+                    isDark ? AppColors.salmonDark : AppColors.salmon,
                 backgroundImage: hasPhoto ? FileImage(imgFile) : null,
                 child: !hasPhoto
                     ? const Icon(
@@ -184,7 +191,8 @@ class _HomeScreenWrapperState extends State<HomeScreenWrapper> {
           ),
           boxShadow: [
             BoxShadow(
-              color: (isDark ? Colors.black : AppColors.salmon).withOpacity(0.2),
+              color: (isDark ? Colors.black : AppColors.salmon)
+                  .withAlpha(51), // ~0.2 opacity
               blurRadius: 16,
               offset: const Offset(0, -4),
             ),
@@ -201,15 +209,14 @@ class _HomeScreenWrapperState extends State<HomeScreenWrapper> {
               currentIndex: _currentIndex,
               onTap: (index) => setState(() => _currentIndex = index),
               type: BottomNavigationBarType.fixed,
-              backgroundColor: isDark 
-                  ? AppColors.cardDark.withOpacity(0.9)
-                  : Colors.white.withOpacity(0.9),
-              selectedItemColor: isDark 
-                  ? AppColors.salmonDark 
+              backgroundColor: isDark
+                  ? AppColors.cardDark.withAlpha(230) // ~0.9 opacity
+                  : Colors.white.withAlpha(230),
+              selectedItemColor: isDark
+                  ? AppColors.salmonDark
                   : const Color(0xFFE07B64), // darker salmon
-              unselectedItemColor: isDark 
-                  ? AppColors.textLightDark 
-                  : Colors.black54,
+              unselectedItemColor:
+                  isDark ? AppColors.textLightDark : Colors.black54,
               showUnselectedLabels: true,
               elevation: 0,
               items: const [
@@ -280,12 +287,13 @@ class _ProfileDrawer extends StatelessWidget {
           ),
           boxShadow: [
             BoxShadow(
-              color: (isDark ? Colors.black : AppColors.salmon).withOpacity(0.3),
+              color: (isDark ? Colors.black : AppColors.salmon)
+                  .withAlpha(77), // ~0.3 opacity
               blurRadius: 30,
               offset: const Offset(-10, 0),
             ),
             BoxShadow(
-              color: Colors.black.withOpacity(0.1),
+              color: Colors.black.withAlpha(26), // ~0.1 opacity
               blurRadius: 10,
               offset: const Offset(-4, 0),
             ),
@@ -305,21 +313,24 @@ class _ProfileDrawer extends StatelessWidget {
                     child: Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: isDark 
-                            ? AppColors.backgroundDark.withOpacity(0.5)
-                            : AppColors.salmonLight.withOpacity(0.5),
+                        color: isDark
+                            ? AppColors.backgroundDark
+                                .withAlpha(128) // ~0.5 opacity
+                            : AppColors.salmonLight.withAlpha(128),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Icon(
                         Icons.close_rounded,
-                        color: isDark ? AppColors.textDarkMode : AppColors.textDark,
+                        color: isDark
+                            ? AppColors.textDarkMode
+                            : AppColors.textDark,
                         size: 20,
                       ),
                     ),
                   ),
                 ),
                 const SizedBox(height: 20),
-                
+
                 // Profile avatar with 3D effect
                 Center(
                   child: Container(
@@ -327,12 +338,14 @@ class _ProfileDrawer extends StatelessWidget {
                       shape: BoxShape.circle,
                       boxShadow: [
                         BoxShadow(
-                          color: (isDark ? AppColors.salmonDark : AppColors.salmon).withOpacity(0.4),
+                          color:
+                              (isDark ? AppColors.salmonDark : AppColors.salmon)
+                                  .withAlpha(102), // ~0.4 opacity
                           blurRadius: 20,
                           offset: const Offset(0, 8),
                         ),
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.1),
+                          color: Colors.black.withAlpha(26), // ~0.1 opacity
                           blurRadius: 6,
                           offset: const Offset(0, 3),
                         ),
@@ -340,16 +353,18 @@ class _ProfileDrawer extends StatelessWidget {
                     ),
                     child: CircleAvatar(
                       radius: 50,
-                      backgroundColor: isDark ? AppColors.salmonDark : AppColors.salmon,
+                      backgroundColor:
+                          isDark ? AppColors.salmonDark : AppColors.salmon,
                       backgroundImage: hasPhoto ? FileImage(imgFile) : null,
                       child: !hasPhoto
-                          ? const Icon(Icons.person_rounded, color: Colors.white, size: 50)
+                          ? const Icon(Icons.person_rounded,
+                              color: Colors.white, size: 50)
                           : null,
                     ),
                   ),
                 ),
                 const SizedBox(height: 30),
-                
+
                 // Profile option
                 _DrawerOption(
                   icon: Icons.person_outline_rounded,
@@ -358,12 +373,12 @@ class _ProfileDrawer extends StatelessWidget {
                   onTap: onProfileTap,
                 ),
                 const SizedBox(height: 12),
-                
+
                 // Dark/Light Mode Toggle
                 _ThemeToggleOption(isDark: isDark),
-                
+
                 const Spacer(),
-                
+
                 // Logout option at bottom
                 _DrawerOption(
                   icon: Icons.logout_rounded,
@@ -411,13 +426,14 @@ class _DrawerOption extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
           decoration: BoxDecoration(
-            color: isDark 
-                ? AppColors.backgroundDark.withOpacity(0.5)
-                : AppColors.salmonLight.withOpacity(0.3),
+            color: isDark
+                ? AppColors.backgroundDark.withAlpha(128) // ~0.5 opacity
+                : AppColors.salmonLight.withAlpha(77), // ~0.3 opacity
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
-                color: (isDark ? Colors.black : AppColors.salmon).withOpacity(0.1),
+                color: (isDark ? Colors.black : AppColors.salmon)
+                    .withAlpha(26), // ~0.1 opacity
                 blurRadius: 6,
                 offset: const Offset(0, 2),
               ),
@@ -437,7 +453,7 @@ class _DrawerOption extends StatelessWidget {
               const Spacer(),
               Icon(
                 Icons.chevron_right_rounded,
-                color: color.withOpacity(0.5),
+                color: color.withAlpha(128), // ~0.5 opacity
               ),
             ],
           ),
@@ -459,13 +475,14 @@ class _ThemeToggleOption extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
       decoration: BoxDecoration(
-        color: isDark 
-            ? AppColors.backgroundDark.withOpacity(0.5)
-            : AppColors.mintLight.withOpacity(0.5),
+        color: isDark
+            ? AppColors.backgroundDark.withAlpha(128) // ~0.5 opacity
+            : AppColors.mintLight.withAlpha(128),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: (isDark ? Colors.black : AppColors.mint).withOpacity(0.1),
+            color: (isDark ? Colors.black : AppColors.mint)
+                .withAlpha(26), // ~0.1 opacity
             blurRadius: 6,
             offset: const Offset(0, 2),
           ),
@@ -493,10 +510,11 @@ class _ThemeToggleOption extends StatelessWidget {
               themeScope.setDarkMode(value);
               Navigator.pop(context); // Close drawer after toggle
             },
-            activeColor: AppColors.salmonDark,
-            activeTrackColor: AppColors.salmonDark.withOpacity(0.4),
+            activeThumbColor: AppColors.salmonDark,
+            activeTrackColor:
+                AppColors.salmonDark.withAlpha(102), // ~0.4 opacity
             inactiveThumbColor: AppColors.salmon,
-            inactiveTrackColor: AppColors.salmon.withOpacity(0.3),
+            inactiveTrackColor: AppColors.salmon.withAlpha(77), // ~0.3 opacity
           ),
         ],
       ),

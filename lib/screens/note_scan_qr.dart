@@ -134,8 +134,8 @@ class _NoteScanQRState extends State<NoteScanQR> {
         }
         final bytes = base64Decode(pdfB64);
         final dir = await getApplicationDocumentsDirectory();
-        final filePath =
-            p.join(dir.path, "qr_pdf_${DateTime.now().millisecondsSinceEpoch}.pdf");
+        final filePath = p.join(
+            dir.path, "qr_pdf_${DateTime.now().millisecondsSinceEpoch}.pdf");
         final pdfFile = File(filePath);
         await pdfFile.writeAsBytes(bytes);
 
@@ -148,8 +148,7 @@ class _NoteScanQRState extends State<NoteScanQR> {
         await StorageService.saveNotes(notes);
 
         displayTitle = title;
-        displayText =
-            "PDF note imported.\nOpen it from Saved Notes screen.";
+        displayText = "PDF note imported.\nOpen it from Saved Notes screen.";
       } else if (type == "image") {
         final imgB64 = payload["imageBase64"] as String?;
         if (imgB64 == null) {
@@ -157,8 +156,8 @@ class _NoteScanQRState extends State<NoteScanQR> {
         }
         final bytes = base64Decode(imgB64);
         final dir = await getApplicationDocumentsDirectory();
-        final filePath =
-            p.join(dir.path, "qr_img_${DateTime.now().millisecondsSinceEpoch}.jpg");
+        final filePath = p.join(
+            dir.path, "qr_img_${DateTime.now().millisecondsSinceEpoch}.jpg");
         final imgFile = File(filePath);
         await imgFile.writeAsBytes(bytes);
 
@@ -287,7 +286,7 @@ class _NoteScanQRState extends State<NoteScanQR> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final screenSize = MediaQuery.of(context).size;
     final scanAreaSize = screenSize.width * 0.7; // 70% of screen width
-    
+
     return GradientBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
@@ -315,7 +314,7 @@ class _NoteScanQRState extends State<NoteScanQR> {
                   borderRadius: BorderRadius.circular(24),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.2),
+                      color: Colors.black.withAlpha(51), // ~0.2 opacity
                       blurRadius: 16,
                       offset: const Offset(0, 8),
                     ),
@@ -329,119 +328,124 @@ class _NoteScanQRState extends State<NoteScanQR> {
                       MobileScanner(
                         onDetect: _onDetect,
                       ),
-                    
-                    // Crosshair overlay
-                    Center(
-                      child: Container(
-                        width: scanAreaSize,
-                        height: scanAreaSize,
-                        decoration: BoxDecoration(
-                          border: Border.all(
-                            color: isDark ? AppColors.salmonDark : AppColors.salmon,
-                            width: 3,
-                          ),
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: Stack(
-                          children: [
-                            // Corner brackets
-                            // Top-left
-                            Positioned(
-                              top: 0,
-                              left: 0,
-                              child: _buildCorner(isDark, topLeft: true),
-                            ),
-                            // Top-right
-                            Positioned(
-                              top: 0,
-                              right: 0,
-                              child: _buildCorner(isDark, topRight: true),
-                            ),
-                            // Bottom-left
-                            Positioned(
-                              bottom: 0,
-                              left: 0,
-                              child: _buildCorner(isDark, bottomLeft: true),
-                            ),
-                            // Bottom-right
-                            Positioned(
-                              bottom: 0,
-                              right: 0,
-                              child: _buildCorner(isDark, bottomRight: true),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    
-                    // Scanning hint
-                    Positioned(
-                      bottom: 20,
-                      left: 0,
-                      right: 0,
-                      child: Center(
+
+                      // Crosshair overlay
+                      Center(
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                          width: scanAreaSize,
+                          height: scanAreaSize,
                           decoration: BoxDecoration(
-                            color: Colors.black.withOpacity(0.6),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Text(
-                            "Align QR code within the frame",
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w500,
+                            border: Border.all(
+                              color: isDark
+                                  ? AppColors.salmonDark
+                                  : AppColors.salmon,
+                              width: 3,
                             ),
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: Stack(
+                            children: [
+                              // Corner brackets
+                              // Top-left
+                              Positioned(
+                                top: 0,
+                                left: 0,
+                                child: _buildCorner(isDark, topLeft: true),
+                              ),
+                              // Top-right
+                              Positioned(
+                                top: 0,
+                                right: 0,
+                                child: _buildCorner(isDark, topRight: true),
+                              ),
+                              // Bottom-left
+                              Positioned(
+                                bottom: 0,
+                                left: 0,
+                                child: _buildCorner(isDark, bottomLeft: true),
+                              ),
+                              // Bottom-right
+                              Positioned(
+                                bottom: 0,
+                                right: 0,
+                                child: _buildCorner(isDark, bottomRight: true),
+                              ),
+                            ],
                           ),
                         ),
                       ),
-                    ),
-                    
-                    // Error display
-                    if (_error != null)
+
+                      // Scanning hint
                       Positioned(
-                        bottom: 60,
-                        left: 16,
-                        right: 16,
-                        child: Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: Colors.red.withOpacity(0.9),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Text(
-                            _error!,
-                            style: const TextStyle(color: Colors.white),
-                            textAlign: TextAlign.center,
+                        bottom: 20,
+                        left: 0,
+                        right: 0,
+                        child: Center(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 16, vertical: 8),
+                            decoration: BoxDecoration(
+                              color:
+                                  Colors.black.withAlpha(153), // ~0.6 opacity
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: const Text(
+                              "Align QR code within the frame",
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
                           ),
                         ),
                       ),
-                  ],
+
+                      // Error display
+                      if (_error != null)
+                        Positioned(
+                          bottom: 60,
+                          left: 16,
+                          right: 16,
+                          child: Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: Colors.red.withAlpha(230), // ~0.9 opacity
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              _error!,
+                              style: const TextStyle(color: Colors.white),
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-          
-          // Bottom info area
-          Container(
-            padding: const EdgeInsets.all(20),
-            child: Text(
-              "Scan a note QR to import shared notes",
-              style: TextStyle(
-                color: isDark ? AppColors.textLightDark : Colors.black54,
-                fontSize: 14,
+
+            // Bottom info area
+            Container(
+              padding: const EdgeInsets.all(20),
+              child: Text(
+                "Scan a note QR to import shared notes",
+                style: TextStyle(
+                  color: isDark ? AppColors.textLightDark : Colors.black54,
+                  fontSize: 14,
+                ),
+                textAlign: TextAlign.center,
               ),
-              textAlign: TextAlign.center,
             ),
-          ),
-        ],
+          ],
+        ),
       ),
-    ),
     );
   }
-  
-  Widget _buildCorner(bool isDark, {
+
+  Widget _buildCorner(
+    bool isDark, {
     bool topLeft = false,
     bool topRight = false,
     bool bottomLeft = false,
@@ -450,7 +454,7 @@ class _NoteScanQRState extends State<NoteScanQR> {
     final color = isDark ? AppColors.salmonDark : AppColors.salmon;
     const size = 30.0;
     const thickness = 4.0;
-    
+
     return SizedBox(
       width: size,
       height: size,
@@ -475,7 +479,7 @@ class _CornerPainter extends CustomPainter {
   final bool topRight;
   final bool bottomLeft;
   final bool bottomRight;
-  
+
   _CornerPainter({
     required this.color,
     required this.thickness,
@@ -484,7 +488,7 @@ class _CornerPainter extends CustomPainter {
     this.bottomLeft = false,
     this.bottomRight = false,
   });
-  
+
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
@@ -492,9 +496,9 @@ class _CornerPainter extends CustomPainter {
       ..strokeWidth = thickness
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round;
-    
+
     final path = Path();
-    
+
     if (topLeft) {
       path.moveTo(0, size.height * 0.6);
       path.lineTo(0, 0);
@@ -512,10 +516,10 @@ class _CornerPainter extends CustomPainter {
       path.lineTo(size.width, size.height);
       path.lineTo(size.width, size.height * 0.4);
     }
-    
+
     canvas.drawPath(path, paint);
   }
-  
+
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

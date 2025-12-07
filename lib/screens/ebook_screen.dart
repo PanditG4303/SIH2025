@@ -26,7 +26,8 @@ class EbookScreen extends StatefulWidget {
 class _EbookScreenState extends State<EbookScreen> {
   late final WebViewController _controller;
   bool _loading = true;
-  final TextEditingController _urlCtrl = TextEditingController(text: "https://ncert.nic.in/textbook.php");
+  final TextEditingController _urlCtrl =
+      TextEditingController(text: "https://ncert.nic.in/textbook.php");
   bool _downloading = false;
   String _currentSource = "NCERT";
 
@@ -76,7 +77,7 @@ class _EbookScreenState extends State<EbookScreen> {
   /// Extract PDF links from the currently loaded page and present them.
   Future<void> _extractPdfLinks() async {
     // JS returns a JSON string of array of pdf links
-    final js = """
+    const js = """
       (function(){
         const links = Array.from(document.querySelectorAll('a'))
           .map(a => a.href)
@@ -87,10 +88,10 @@ class _EbookScreenState extends State<EbookScreen> {
 
     try {
       final raw = await _controller.runJavaScriptReturningResult(js);
-      
+
       // Handle different WebView return types
       List<String> links = [];
-      
+
       if (raw is String) {
         // Remove surrounding quotes if present (WebView often returns '"[...]"')
         String str = raw;
@@ -99,7 +100,7 @@ class _EbookScreenState extends State<EbookScreen> {
           // Unescape inner quotes
           str = str.replaceAll(r'\"', '"');
         }
-        
+
         try {
           final decoded = jsonDecode(str);
           if (decoded is List) {
@@ -107,7 +108,8 @@ class _EbookScreenState extends State<EbookScreen> {
           }
         } catch (_) {
           // If JSON fails, try to extract URLs directly
-          final urlPattern = RegExp(r'https?://[^\s"]+\.pdf', caseSensitive: false);
+          final urlPattern =
+              RegExp(r'https?://[^\s"]+\.pdf', caseSensitive: false);
           links = urlPattern.allMatches(str).map((m) => m.group(0)!).toList();
         }
       } else if (raw is List) {
@@ -120,19 +122,22 @@ class _EbookScreenState extends State<EbookScreen> {
       if (links.isEmpty) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("No PDF links found on this page. Try navigating to a page with PDF downloads.")),
+          const SnackBar(
+              content: Text(
+                  "No PDF links found on this page. Try navigating to a page with PDF downloads.")),
         );
         return;
       }
 
       if (!mounted) return;
-      
+
       // Show selection dialog
       final selected = await showDialog<String>(
         context: context,
         builder: (ctx) {
           return AlertDialog(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             title: Row(
               children: [
                 Icon(Icons.picture_as_pdf, color: Colors.red.shade400),
@@ -147,11 +152,13 @@ class _EbookScreenState extends State<EbookScreen> {
                 itemCount: links.length,
                 itemBuilder: (_, i) {
                   final link = links[i];
-                  final fileName = Uri.parse(link).pathSegments.lastOrNull ?? link;
+                  final fileName =
+                      Uri.parse(link).pathSegments.lastOrNull ?? link;
                   return Card(
                     margin: const EdgeInsets.symmetric(vertical: 4),
                     child: ListTile(
-                      leading: const Icon(Icons.picture_as_pdf, color: Colors.red),
+                      leading:
+                          const Icon(Icons.picture_as_pdf, color: Colors.red),
                       title: Text(
                         fileName,
                         maxLines: 2,
@@ -219,10 +226,12 @@ class _EbookScreenState extends State<EbookScreen> {
       await StorageService.saveNotes(notes);
 
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Downloaded: $fileName")));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text("Downloaded: $fileName")));
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Download error: $e")));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text("Download error: $e")));
     } finally {
       if (!mounted) return;
       setState(() => _downloading = false);
@@ -232,7 +241,7 @@ class _EbookScreenState extends State<EbookScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    
+
     // Wrap with gradient background so UI matches rest of app when pushed
     return GradientBackground(
       child: Scaffold(
@@ -247,7 +256,8 @@ class _EbookScreenState extends State<EbookScreen> {
           ),
           backgroundColor: Colors.transparent,
           foregroundColor: isDark ? AppColors.textDarkMode : Colors.black87,
-          iconTheme: IconThemeData(color: isDark ? AppColors.textDarkMode : Colors.black87),
+          iconTheme: IconThemeData(
+              color: isDark ? AppColors.textDarkMode : Colors.black87),
           elevation: 0,
           actions: [
             IconButton(
@@ -277,15 +287,21 @@ class _EbookScreenState extends State<EbookScreen> {
                       label: Text(
                         entry.key,
                         style: TextStyle(
-                          color: isSelected ? Colors.white : (isDark ? AppColors.textDarkMode : Colors.black87),
-                          fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                          color: isSelected
+                              ? Colors.white
+                              : (isDark
+                                  ? AppColors.textDarkMode
+                                  : Colors.black87),
+                          fontWeight:
+                              isSelected ? FontWeight.bold : FontWeight.normal,
                         ),
                       ),
                       selected: isSelected,
-                      selectedColor: isDark ? AppColors.salmonDark : AppColors.salmon,
-                      backgroundColor: isDark 
-                          ? AppColors.cardDark.withOpacity(0.8)
-                          : Colors.white.withOpacity(0.9),
+                      selectedColor:
+                          isDark ? AppColors.salmonDark : AppColors.salmon,
+                      backgroundColor: isDark
+                          ? AppColors.cardDark.withAlpha(204) // ~0.8 opacity
+                          : Colors.white.withAlpha(230), // ~0.9 opacity
                       checkmarkColor: Colors.white,
                       onSelected: (_) {
                         setState(() {
@@ -300,7 +316,7 @@ class _EbookScreenState extends State<EbookScreen> {
                 }).toList(),
               ),
             ),
-            
+
             // URL bar
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
@@ -309,13 +325,13 @@ class _EbookScreenState extends State<EbookScreen> {
                   Expanded(
                     child: Container(
                       decoration: BoxDecoration(
-                        color: isDark 
-                            ? AppColors.cardDark.withOpacity(0.9)
-                            : Colors.white.withOpacity(0.9),
+                        color: isDark
+                            ? AppColors.cardDark.withAlpha(230) // ~0.9 opacity
+                            : Colors.white.withAlpha(230),
                         borderRadius: BorderRadius.circular(16),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withOpacity(0.1),
+                            color: Colors.black.withAlpha(26), // ~0.1 opacity
                             blurRadius: 8,
                             offset: const Offset(0, 2),
                           ),
@@ -324,21 +340,26 @@ class _EbookScreenState extends State<EbookScreen> {
                       child: TextField(
                         controller: _urlCtrl,
                         style: TextStyle(
-                          color: isDark ? AppColors.textDarkMode : Colors.black87,
+                          color:
+                              isDark ? AppColors.textDarkMode : Colors.black87,
                           fontSize: 13,
                         ),
                         decoration: InputDecoration(
                           hintText: "Enter URL",
                           hintStyle: TextStyle(
-                            color: isDark ? AppColors.textLightDark : Colors.grey,
+                            color:
+                                isDark ? AppColors.textLightDark : Colors.grey,
                           ),
                           prefixIcon: Icon(
                             Icons.link,
-                            color: isDark ? AppColors.salmonDark : AppColors.salmon,
+                            color: isDark
+                                ? AppColors.salmonDark
+                                : AppColors.salmon,
                             size: 20,
                           ),
                           border: InputBorder.none,
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 14),
                         ),
                         onSubmitted: (_) => _go(),
                       ),
@@ -351,7 +372,9 @@ class _EbookScreenState extends State<EbookScreen> {
                       borderRadius: BorderRadius.circular(16),
                       boxShadow: [
                         BoxShadow(
-                          color: (isDark ? AppColors.salmonDark : AppColors.salmon).withOpacity(0.4),
+                          color:
+                              (isDark ? AppColors.salmonDark : AppColors.salmon)
+                                  .withAlpha(102), // ~0.4 opacity
                           blurRadius: 8,
                           offset: const Offset(0, 2),
                         ),
@@ -359,7 +382,8 @@ class _EbookScreenState extends State<EbookScreen> {
                     ),
                     child: IconButton(
                       onPressed: _go,
-                      icon: const Icon(Icons.arrow_forward_rounded, color: Colors.white),
+                      icon: const Icon(Icons.arrow_forward_rounded,
+                          color: Colors.white),
                     ),
                   ),
                 ],
@@ -377,7 +401,7 @@ class _EbookScreenState extends State<EbookScreen> {
                   borderRadius: BorderRadius.circular(20),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.15),
+                      color: Colors.black.withAlpha(38), // ~0.15 opacity
                       blurRadius: 15,
                       offset: const Offset(0, 5),
                     ),
@@ -390,7 +414,7 @@ class _EbookScreenState extends State<EbookScreen> {
                       WebViewWidget(controller: _controller),
                       if (_loading)
                         Container(
-                          color: Colors.white.withOpacity(0.8),
+                          color: Colors.white.withAlpha(204), // ~0.8 opacity
                           child: const Center(
                             child: CircularProgressIndicator(),
                           ),
@@ -400,13 +424,17 @@ class _EbookScreenState extends State<EbookScreen> {
                           top: 16,
                           right: 16,
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 16, vertical: 10),
                             decoration: BoxDecoration(
-                              color: isDark ? AppColors.salmonDark : AppColors.salmon,
+                              color: isDark
+                                  ? AppColors.salmonDark
+                                  : AppColors.salmon,
                               borderRadius: BorderRadius.circular(20),
                               boxShadow: [
                                 BoxShadow(
-                                  color: Colors.black.withOpacity(0.2),
+                                  color: Colors.black
+                                      .withAlpha(51), // ~0.2 opacity
                                   blurRadius: 8,
                                   offset: const Offset(0, 2),
                                 ),
@@ -416,17 +444,19 @@ class _EbookScreenState extends State<EbookScreen> {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 SizedBox(
-                                  width: 18, 
-                                  height: 18, 
+                                  width: 18,
+                                  height: 18,
                                   child: CircularProgressIndicator(
-                                    strokeWidth: 2, 
+                                    strokeWidth: 2,
                                     color: Colors.white,
                                   ),
                                 ),
                                 SizedBox(width: 10),
                                 Text(
-                                  "Downloading...", 
-                                  style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+                                  "Downloading...",
+                                  style: TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w600),
                                 ),
                               ],
                             ),
@@ -437,7 +467,7 @@ class _EbookScreenState extends State<EbookScreen> {
                 ),
               ),
             ),
-            
+
             // Help text
             Padding(
               padding: const EdgeInsets.only(bottom: 12),

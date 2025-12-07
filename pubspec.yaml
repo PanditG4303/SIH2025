@@ -21,6 +21,14 @@ dependencies:
   flutter_dotenv: ^5.1.0
   http: ^1.1.0
   shared_preferences: ^2.2.2
+  
+  # Firebase (Authentication)
+  firebase_core: ^3.8.1
+  firebase_auth: ^5.3.4
+  google_sign_in: ^6.2.2
+  
+  # Connectivity & Stability
+  connectivity_plus: ^6.1.1
 
   # Utilities
   url_launcher: ^6.3.0

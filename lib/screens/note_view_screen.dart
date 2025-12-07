@@ -24,7 +24,7 @@ class NoteViewScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text("View Note"),
         centerTitle: true,
-        backgroundColor: Colors.white.withOpacity(0.85),
+        backgroundColor: Colors.white.withAlpha(217), // ~0.85 opacity
         foregroundColor: Colors.black87,
         elevation: 1,
       ),
@@ -35,9 +35,9 @@ class NoteViewScreen extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.9),
+              color: Colors.white.withAlpha(230), // ~0.9 opacity
               borderRadius: BorderRadius.circular(24),
-              boxShadow: [
+              boxShadow: const [
                 BoxShadow(
                   color: Colors.black12,
                   blurRadius: 8,
