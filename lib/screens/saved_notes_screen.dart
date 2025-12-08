@@ -3,7 +3,6 @@
 import 'dart:io';
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:path/path.dart' as p;
 import 'package:pdfx/pdfx.dart';
 
 import '../main.dart';
@@ -30,12 +29,22 @@ class _SavedNotesScreenState extends State<SavedNotesScreen> {
   }
 
   Future<void> _loadNotes() async {
-    final notes = await StorageService.loadNotes();
-    notes.sort((a, b) => (b["timestamp"] ?? "").compareTo(a["timestamp"] ?? ""));
-    setState(() {
-      _notes = notes;
-      _loading = false;
-    });
+    try {
+      final notes = await StorageService.loadNotes();
+      notes.sort(
+          (a, b) => (b["timestamp"] ?? "").compareTo(a["timestamp"] ?? ""));
+      if (!mounted) return;
+      setState(() {
+        _notes = notes;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _notes = [];
+        _loading = false;
+      });
+    }
   }
 
   // ICON
@@ -98,7 +107,7 @@ class _SavedNotesScreenState extends State<SavedNotesScreen> {
                   borderRadius: BorderRadius.circular(16),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.15),
+                      color: Colors.black.withAlpha(38), // ~0.15 opacity
                       blurRadius: 10,
                       offset: const Offset(0, 4),
                     ),
@@ -107,7 +116,8 @@ class _SavedNotesScreenState extends State<SavedNotesScreen> {
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(16),
                   child: PdfView(
-                    controller: PdfController(document: PdfDocument.openFile(path)),
+                    controller:
+                        PdfController(document: PdfDocument.openFile(path)),
                     scrollDirection: Axis.vertical,
                     pageSnapping: false,
                   ),
@@ -142,7 +152,7 @@ class _SavedNotesScreenState extends State<SavedNotesScreen> {
                   borderRadius: BorderRadius.circular(16),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.15),
+                      color: Colors.black.withAlpha(38), // ~0.15 opacity
                       blurRadius: 10,
                       offset: const Offset(0, 4),
                     ),
@@ -188,11 +198,11 @@ class _SavedNotesScreenState extends State<SavedNotesScreen> {
               margin: const EdgeInsets.all(16),
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.9),
+                color: Colors.white.withAlpha(230), // ~0.9 opacity
                 borderRadius: BorderRadius.circular(16),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.1),
+                    color: Colors.black.withAlpha(26), // ~0.1 opacity
                     blurRadius: 8,
                     offset: const Offset(0, 4),
                   ),
@@ -304,7 +314,7 @@ class _SavedNotesScreenState extends State<SavedNotesScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    
+
     if (_loading) return const Center(child: CircularProgressIndicator());
 
     final ebooks = _notes.where((e) => e["type"] == "ebook").toList();
@@ -317,7 +327,8 @@ class _SavedNotesScreenState extends State<SavedNotesScreen> {
       appBar: AppBar(
         title: Text(
           "Saved Notes",
-          style: TextStyle(color: isDark ? AppColors.textDarkMode : Colors.black87),
+          style: TextStyle(
+              color: isDark ? AppColors.textDarkMode : Colors.black87),
         ),
         backgroundColor: Colors.transparent,
         foregroundColor: isDark ? AppColors.textDarkMode : Colors.black87,
@@ -332,7 +343,8 @@ class _SavedNotesScreenState extends State<SavedNotesScreen> {
 
             // E-Books section with distinct header
             if (ebooks.isNotEmpty) _ebookSection(ebooks, isDark),
-            if (pdfDocs.isNotEmpty) _section("📄 Scanned Documents", pdfDocs, isDark),
+            if (pdfDocs.isNotEmpty)
+              _section("📄 Scanned Documents", pdfDocs, isDark),
             if (images.isNotEmpty) _section("🖼️ Images", images, isDark),
             if (texts.isNotEmpty) _section("📝 Notes", texts, isDark),
 
@@ -358,12 +370,12 @@ class _SavedNotesScreenState extends State<SavedNotesScreen> {
 
   Widget _scanTile(bool isDark) => Card(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        color: isDark 
-            ? AppColors.cardDark.withOpacity(0.9)
-            : Colors.white.withOpacity(0.9),
+        color: isDark
+            ? AppColors.cardDark.withAlpha(230) // ~0.9 opacity
+            : Colors.white.withAlpha(230),
         child: ListTile(
           leading: Icon(
-            Icons.document_scanner, 
+            Icons.document_scanner,
             color: isDark ? AppColors.salmonDark : const Color(0xFFFFB4A2),
           ),
           title: Text(
@@ -398,14 +410,14 @@ class _SavedNotesScreenState extends State<SavedNotesScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           decoration: BoxDecoration(
             gradient: LinearGradient(
-              colors: isDark 
+              colors: isDark
                   ? [Colors.deepPurple.shade800, Colors.deepPurple.shade600]
                   : [Colors.deepPurple.shade400, Colors.deepPurple.shade300],
             ),
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
-                color: Colors.deepPurple.withOpacity(0.3),
+                color: Colors.deepPurple.withAlpha(77), // ~0.3 opacity
                 blurRadius: 8,
                 offset: const Offset(0, 3),
               ),
@@ -413,7 +425,8 @@ class _SavedNotesScreenState extends State<SavedNotesScreen> {
           ),
           child: Row(
             children: [
-              const Icon(Icons.menu_book_rounded, color: Colors.white, size: 24),
+              const Icon(Icons.menu_book_rounded,
+                  color: Colors.white, size: 24),
               const SizedBox(width: 10),
               const Expanded(
                 child: Text(
@@ -426,9 +439,10 @@ class _SavedNotesScreenState extends State<SavedNotesScreen> {
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.2),
+                  color: Colors.white.withAlpha(51), // ~0.2 opacity
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
@@ -454,14 +468,14 @@ class _SavedNotesScreenState extends State<SavedNotesScreen> {
   Widget _ebookTile(int index, Map<String, dynamic> note, bool isDark) {
     return Card(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      color: isDark 
-          ? AppColors.cardDark.withOpacity(0.9)
-          : Colors.white.withOpacity(0.9),
+      color: isDark
+          ? AppColors.cardDark.withAlpha(230) // ~0.9 opacity
+          : Colors.white.withAlpha(230),
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: Colors.deepPurple.withOpacity(0.3),
+            color: Colors.deepPurple.withAlpha(77), // ~0.3 opacity
             width: 1.5,
           ),
         ),
@@ -469,10 +483,11 @@ class _SavedNotesScreenState extends State<SavedNotesScreen> {
           leading: Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: Colors.deepPurple.withOpacity(0.1),
+              color: Colors.deepPurple.withAlpha(26), // ~0.1 opacity
               borderRadius: BorderRadius.circular(12),
             ),
-            child: const Icon(Icons.menu_book_rounded, color: Colors.deepPurple),
+            child:
+                const Icon(Icons.menu_book_rounded, color: Colors.deepPurple),
           ),
           title: Text(
             note["title"],
@@ -526,7 +541,7 @@ class _SavedNotesScreenState extends State<SavedNotesScreen> {
     // Determine section color based on title
     Color sectionColor;
     IconData sectionIcon;
-    
+
     if (title.contains("Document")) {
       sectionColor = AppColors.salmon;
       sectionIcon = Icons.picture_as_pdf;
@@ -537,7 +552,7 @@ class _SavedNotesScreenState extends State<SavedNotesScreen> {
       sectionColor = Colors.indigo;
       sectionIcon = Icons.description;
     }
-    
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -546,14 +561,20 @@ class _SavedNotesScreenState extends State<SavedNotesScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           decoration: BoxDecoration(
             gradient: LinearGradient(
-              colors: isDark 
-                  ? [sectionColor.withOpacity(0.8), sectionColor.withOpacity(0.6)]
-                  : [sectionColor.withOpacity(0.9), sectionColor.withOpacity(0.7)],
+              colors: isDark
+                  ? [
+                      sectionColor.withAlpha(204),
+                      sectionColor.withAlpha(153)
+                    ] // ~0.8, ~0.6 opacity
+                  : [
+                      sectionColor.withAlpha(230),
+                      sectionColor.withAlpha(179)
+                    ], // ~0.9, ~0.7 opacity
             ),
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
-                color: sectionColor.withOpacity(0.3),
+                color: sectionColor.withAlpha(77), // ~0.3 opacity
                 blurRadius: 8,
                 offset: const Offset(0, 3),
               ),
@@ -574,9 +595,10 @@ class _SavedNotesScreenState extends State<SavedNotesScreen> {
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.2),
+                  color: Colors.white.withAlpha(51), // ~0.2 opacity
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
@@ -601,9 +623,9 @@ class _SavedNotesScreenState extends State<SavedNotesScreen> {
   Widget _noteTile(int index, Map<String, dynamic> note, bool isDark) {
     return Card(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      color: isDark 
-          ? AppColors.cardDark.withOpacity(0.9)
-          : Colors.white.withOpacity(0.9),
+      color: isDark
+          ? AppColors.cardDark.withAlpha(230) // ~0.9 opacity
+          : Colors.white.withAlpha(230),
       child: ListTile(
         leading: Icon(_iconFor(note), color: _iconColor(note)),
         title: Text(
@@ -660,7 +682,9 @@ class _SavedNotesScreenState extends State<SavedNotesScreen> {
           decoration: const InputDecoration(labelText: "Title"),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text("Cancel")),
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text("Cancel")),
           ElevatedButton(
             onPressed: () => Navigator.pop(context, controller.text.trim()),
             child: const Text("Save"),

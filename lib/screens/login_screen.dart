@@ -26,11 +26,17 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _loadLangFromPrefs() async {
-    final prefs = await SharedPreferences.getInstance();
-    final code = prefs.getString('language_code') ?? 'en';
-    setState(() {
-      _selectedLang = code;
-    });
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final code = prefs.getString('language_code') ?? 'en';
+      if (!mounted) return;
+      setState(() {
+        _selectedLang = code;
+      });
+    } catch (e) {
+      // Fallback to English if preferences fail
+      debugPrint('Failed to load language preference: $e');
+    }
   }
 
   Future<void> _setLanguage(String code) async {
@@ -43,8 +49,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _login({required bool asGuest}) async {
     if (!asGuest) {
-      if (_emailCtrl.text.trim().isEmpty ||
-          _passCtrl.text.trim().isEmpty) {
+      if (_emailCtrl.text.trim().isEmpty || _passCtrl.text.trim().isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(t(context, 'login.error.empty'))),
         );
@@ -68,8 +73,7 @@ class _LoginScreenState extends State<LoginScreen> {
       Navigator.pushAndRemoveUntil(
         context,
         MaterialPageRoute(
-          builder: (_) =>
-              const GradientBackground(child: HomeScreenWrapper()),
+          builder: (_) => const GradientBackground(child: HomeScreenWrapper()),
         ),
         (route) => false,
       );
@@ -89,7 +93,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.of(context).size;
+    final size = MediaQuery.sizeOf(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final themeScope = AppThemeScope.of(context);
 
@@ -103,13 +107,14 @@ class _LoginScreenState extends State<LoginScreen> {
             right: 16,
             child: Container(
               decoration: BoxDecoration(
-                color: isDark 
-                    ? AppColors.cardDark.withOpacity(0.8)
-                    : Colors.white.withOpacity(0.8),
+                color: isDark
+                    ? AppColors.cardDark.withAlpha(204) // ~0.8 opacity
+                    : Colors.white.withAlpha(204),
                 borderRadius: BorderRadius.circular(24),
                 boxShadow: [
                   BoxShadow(
-                    color: (isDark ? Colors.black : AppColors.salmon).withOpacity(0.2),
+                    color: (isDark ? Colors.black : AppColors.salmon)
+                        .withAlpha(51), // ~0.2 opacity
                     blurRadius: 10,
                     offset: const Offset(0, 4),
                   ),
@@ -121,7 +126,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   Padding(
                     padding: const EdgeInsets.only(left: 12),
                     child: Icon(
-                      isDark ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
+                      isDark
+                          ? Icons.dark_mode_rounded
+                          : Icons.light_mode_rounded,
                       color: isDark ? AppColors.salmonDark : AppColors.salmon,
                       size: 20,
                     ),
@@ -129,10 +136,12 @@ class _LoginScreenState extends State<LoginScreen> {
                   Switch(
                     value: isDark,
                     onChanged: (value) => themeScope.setDarkMode(value),
-                    activeColor: AppColors.salmonDark,
-                    activeTrackColor: AppColors.salmonDark.withOpacity(0.4),
+                    activeThumbColor: AppColors.salmonDark,
+                    activeTrackColor:
+                        AppColors.salmonDark.withAlpha(102), // ~0.4 opacity
                     inactiveThumbColor: AppColors.salmon,
-                    inactiveTrackColor: AppColors.salmon.withOpacity(0.3),
+                    inactiveTrackColor:
+                        AppColors.salmon.withAlpha(77), // ~0.3 opacity
                   ),
                 ],
               ),
@@ -168,7 +177,8 @@ class _LoginScreenState extends State<LoginScreen> {
                       borderRadius: BorderRadius.circular(36),
                       boxShadow: [
                         BoxShadow(
-                          color: (isDark ? Colors.black : AppColors.salmon).withOpacity(0.2),
+                          color: (isDark ? Colors.black : AppColors.salmon)
+                              .withAlpha(51), // ~0.2 opacity
                           blurRadius: 24,
                           offset: const Offset(0, 12),
                         ),
@@ -181,14 +191,16 @@ class _LoginScreenState extends State<LoginScreen> {
                         child: Container(
                           padding: const EdgeInsets.all(24),
                           decoration: BoxDecoration(
-                            color: isDark 
-                                ? AppColors.cardDark.withOpacity(0.9)
-                                : Colors.white.withOpacity(0.9),
+                            color: isDark
+                                ? AppColors.cardDark
+                                    .withAlpha(230) // ~0.9 opacity
+                                : Colors.white.withAlpha(230),
                             borderRadius: BorderRadius.circular(36),
                             border: Border.all(
-                              color: isDark 
-                                  ? AppColors.salmonDark.withOpacity(0.3)
-                                  : Colors.white.withOpacity(0.7),
+                              color: isDark
+                                  ? AppColors.salmonDark
+                                      .withAlpha(77) // ~0.3 opacity
+                                  : Colors.white.withAlpha(179), // ~0.7 opacity
                               width: 1.2,
                             ),
                           ),
@@ -198,7 +210,9 @@ class _LoginScreenState extends State<LoginScreen> {
                               Text(
                                 t(context, 'login.title'),
                                 style: AppTextStyles.headline.copyWith(
-                                  color: isDark ? AppColors.textDarkMode : Colors.black87,
+                                  color: isDark
+                                      ? AppColors.textDarkMode
+                                      : Colors.black87,
                                 ),
                               ),
                               const SizedBox(height: 8),
@@ -206,7 +220,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                 t(context, 'login.language'),
                                 style: AppTextStyles.body.copyWith(
                                   fontSize: 13,
-                                  color: isDark ? AppColors.textLightDark : Colors.black87,
+                                  color: isDark
+                                      ? AppColors.textLightDark
+                                      : Colors.black87,
                                 ),
                               ),
                               const SizedBox(height: 6),
@@ -216,12 +232,16 @@ class _LoginScreenState extends State<LoginScreen> {
                                 controller: _emailCtrl,
                                 keyboardType: TextInputType.emailAddress,
                                 style: TextStyle(
-                                  color: isDark ? AppColors.textDarkMode : Colors.black87,
+                                  color: isDark
+                                      ? AppColors.textDarkMode
+                                      : Colors.black87,
                                 ),
                                 decoration: InputDecoration(
                                   labelText: t(context, 'login.email'),
                                   labelStyle: TextStyle(
-                                    color: isDark ? AppColors.textLightDark : Colors.black54,
+                                    color: isDark
+                                        ? AppColors.textLightDark
+                                        : Colors.black54,
                                   ),
                                 ),
                               ),
@@ -230,12 +250,16 @@ class _LoginScreenState extends State<LoginScreen> {
                                 controller: _passCtrl,
                                 obscureText: true,
                                 style: TextStyle(
-                                  color: isDark ? AppColors.textDarkMode : Colors.black87,
+                                  color: isDark
+                                      ? AppColors.textDarkMode
+                                      : Colors.black87,
                                 ),
                                 decoration: InputDecoration(
                                   labelText: t(context, 'login.password'),
                                   labelStyle: TextStyle(
-                                    color: isDark ? AppColors.textLightDark : Colors.black54,
+                                    color: isDark
+                                        ? AppColors.textLightDark
+                                        : Colors.black54,
                                   ),
                                 ),
                               ),
@@ -268,7 +292,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                   child: Text(
                                     t(context, 'login.guest'),
                                     style: TextStyle(
-                                      color: isDark ? AppColors.textLightDark : Colors.black87,
+                                      color: isDark
+                                          ? AppColors.textLightDark
+                                          : Colors.black87,
                                     ),
                                   ),
                                 ),
@@ -310,30 +336,33 @@ class _LoginScreenState extends State<LoginScreen> {
         decoration: BoxDecoration(
           color: selected
               ? (isDark ? AppColors.salmonDark : AppColors.salmon)
-              : (isDark 
-                  ? AppColors.mintDark.withOpacity(0.3) 
-                  : AppColors.mint.withOpacity(0.5)),
+              : (isDark
+                  ? AppColors.mintDark.withAlpha(77) // ~0.3 opacity
+                  : AppColors.mint.withAlpha(128)), // ~0.5 opacity
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: selected 
+            color: selected
                 ? (isDark ? AppColors.salmonDark : AppColors.salmon)
-                : (isDark 
-                    ? AppColors.mintDark.withOpacity(0.4)
-                    : Colors.white.withOpacity(0.6)),
+                : (isDark
+                    ? AppColors.mintDark.withAlpha(102) // ~0.4 opacity
+                    : Colors.white.withAlpha(153)), // ~0.6 opacity
           ),
-          boxShadow: selected ? [
-            BoxShadow(
-              color: (isDark ? AppColors.salmonDark : AppColors.salmon).withOpacity(0.3),
-              blurRadius: 6,
-              offset: const Offset(0, 2),
-            ),
-          ] : null,
+          boxShadow: selected
+              ? [
+                  BoxShadow(
+                    color: (isDark ? AppColors.salmonDark : AppColors.salmon)
+                        .withAlpha(77), // ~0.3 opacity
+                    blurRadius: 6,
+                    offset: const Offset(0, 2),
+                  ),
+                ]
+              : null,
         ),
         child: Text(
           label,
           style: TextStyle(
-            color: selected 
-                ? Colors.white 
+            color: selected
+                ? Colors.white
                 : (isDark ? AppColors.textDarkMode : Colors.black87),
             fontSize: 14,
             fontWeight: FontWeight.w600,

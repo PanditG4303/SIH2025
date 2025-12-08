@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 
-import '../main.dart';                       // <-- Needed for GradientBackground
+import '../main.dart'; // <-- Needed for GradientBackground
 import '../services/notes_api_service.dart';
 import '../services/storage_service.dart';
 import 'note_share_qr.dart';
@@ -44,18 +44,21 @@ class _NoteScreenState extends State<NoteScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    
-    return GradientBackground(                   // 🌈 FIX: Entire screen wrapped
+
+    return GradientBackground(
+      // 🌈 FIX: Entire screen wrapped
       child: Scaffold(
         backgroundColor: Colors.transparent,
         appBar: AppBar(
           title: Text(
             "Generate Notes",
-            style: TextStyle(color: isDark ? AppColors.textDarkMode : Colors.black87),
+            style: TextStyle(
+                color: isDark ? AppColors.textDarkMode : Colors.black87),
           ),
           backgroundColor: Colors.transparent,
           foregroundColor: isDark ? AppColors.textDarkMode : Colors.black87,
-          iconTheme: IconThemeData(color: isDark ? AppColors.textDarkMode : Colors.black87),
+          iconTheme: IconThemeData(
+              color: isDark ? AppColors.textDarkMode : Colors.black87),
           elevation: 0,
         ),
         body: SingleChildScrollView(
@@ -70,11 +73,9 @@ class _NoteScreenState extends State<NoteScreen> {
                 _field(classCtrl, "Class / Semester", isDark),
                 _field(topic, "Topic", isDark),
                 _field(details, "Additional Detail", isDark, max: 3),
-
                 const SizedBox(height: 12),
-
                 DropdownButtonFormField(
-                  value: lang,
+                  initialValue: lang,
                   decoration: InputDecoration(
                     labelText: "Language",
                     labelStyle: TextStyle(
@@ -86,16 +87,21 @@ class _NoteScreenState extends State<NoteScreen> {
                     color: isDark ? AppColors.textDarkMode : Colors.black87,
                   ),
                   items: [
-                    "English","Hindi","Punjabi","Tamil","Telugu","Gujarati","Marathi"
-                  ].map((e) =>
-                      DropdownMenuItem(value: e, child: Text(e)))
-                    .toList(),
+                    "English",
+                    "Hindi",
+                    "Punjabi",
+                    "Tamil",
+                    "Telugu",
+                    "Gujarati",
+                    "Marathi"
+                  ]
+                      .map((e) => DropdownMenuItem(value: e, child: Text(e)))
+                      .toList(),
                   onChanged: (v) => setState(() => lang = v),
                 ),
-
                 const SizedBox(height: 20),
                 Text(
-                  "Detailedness", 
+                  "Detailedness",
                   style: TextStyle(
                     fontSize: 16,
                     color: isDark ? AppColors.textDarkMode : Colors.black87,
@@ -105,12 +111,11 @@ class _NoteScreenState extends State<NoteScreen> {
                   value: detailedness,
                   divisions: 4,
                   activeColor: isDark ? AppColors.salmonDark : AppColors.salmon,
-                  inactiveColor: isDark 
-                      ? AppColors.salmonDark.withOpacity(0.3) 
-                      : AppColors.salmon.withOpacity(0.3),
+                  inactiveColor: isDark
+                      ? AppColors.salmonDark.withAlpha(77) // ~0.3 opacity
+                      : AppColors.salmon.withAlpha(77),
                   onChanged: (v) => setState(() => detailedness = v),
                 ),
-
                 const SizedBox(height: 20),
                 SizedBox(
                   width: double.infinity,
@@ -128,29 +133,28 @@ class _NoteScreenState extends State<NoteScreen> {
                         : const Text("Generate Notes"),
                   ),
                 ),
-
                 if (outputNote != null) ...[
                   const SizedBox(height: 20),
                   Text(
                     "Generated Notes",
                     style: TextStyle(
-                      fontSize: 20, 
+                      fontSize: 20,
                       fontWeight: FontWeight.bold,
                       color: isDark ? AppColors.textDarkMode : Colors.black87,
                     ),
                   ),
                   const SizedBox(height: 12),
-
                   Container(
                     padding: const EdgeInsets.all(18),
                     decoration: BoxDecoration(
-                      color: isDark 
-                          ? AppColors.cardDark.withOpacity(0.9)
-                          : Colors.white.withOpacity(0.9),
+                      color: isDark
+                          ? AppColors.cardDark.withAlpha(230) // ~0.9 opacity
+                          : Colors.white.withAlpha(230),
                       borderRadius: BorderRadius.circular(20),
                       boxShadow: [
                         BoxShadow(
-                          color: (isDark ? Colors.black : AppColors.salmon).withOpacity(0.15),
+                          color: (isDark ? Colors.black : AppColors.salmon)
+                              .withAlpha(38), // ~0.15 opacity
                           blurRadius: 12,
                           offset: const Offset(0, 6),
                         ),
@@ -163,9 +167,7 @@ class _NoteScreenState extends State<NoteScreen> {
                       ),
                     ),
                   ),
-
                   const SizedBox(height: 12),
-
                   Row(
                     children: [
                       Expanded(
@@ -205,7 +207,8 @@ class _NoteScreenState extends State<NoteScreen> {
     );
   }
 
-  Widget _field(TextEditingController c, String label, bool isDark, {int max = 1}) {
+  Widget _field(TextEditingController c, String label, bool isDark,
+      {int max = 1}) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: TextFormField(
@@ -244,13 +247,17 @@ class _NoteScreenState extends State<NoteScreen> {
         "detailedness": detailedness,
       });
 
+      if (!mounted) return;
       setState(() => outputNote = r["note"] as String? ?? "");
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text("Error: $e")),
       );
     } finally {
-      setState(() => loading = false);
+      if (mounted) {
+        setState(() => loading = false);
+      }
     }
   }
 
@@ -259,7 +266,8 @@ class _NoteScreenState extends State<NoteScreen> {
 
     try {
       final dir = await getApplicationDocumentsDirectory();
-      final file = File("${dir.path}/note_${DateTime.now().millisecondsSinceEpoch}.txt");
+      final file =
+          File("${dir.path}/note_${DateTime.now().millisecondsSinceEpoch}.txt");
       await file.writeAsString(outputNote!);
 
       final notes = await StorageService.loadNotes();

@@ -1,6 +1,5 @@
 import 'dart:io';
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:camera/camera.dart';
@@ -13,14 +12,14 @@ import '../main.dart';
 
 // Step types for categorizing solution steps
 enum StepType {
-  problem,      // Original problem statement
-  simplify,     // Simplification step
-  substitute,   // Substitution step
-  calculate,    // Calculation step
-  rule,         // Rule application (power rule, chain rule, etc.)
-  result,       // Final result
-  error,        // Error message
-  note,         // Additional notes/explanations
+  problem, // Original problem statement
+  simplify, // Simplification step
+  substitute, // Substitution step
+  calculate, // Calculation step
+  rule, // Rule application (power rule, chain rule, etc.)
+  result, // Final result
+  error, // Error message
+  note, // Additional notes/explanations
 }
 
 // Represents a single step in the solution
@@ -28,9 +27,9 @@ class MathStep {
   final String expression;
   final String explanation;
   final StepType type;
-  
+
   MathStep(this.expression, this.explanation, this.type);
-  
+
   @override
   String toString() => '$explanation: $expression';
 }
@@ -57,11 +56,11 @@ class _PhotomathScreenState extends State<PhotomathScreen>
   String _calculatorInput = '';
   bool _showCalculator = true;
   String _lastAnswer = '';
-  
+
   // Crosshair size for adjustable capture area
-  double _crosshairWidth = 0.9; // percentage of screen width
+  final double _crosshairWidth = 0.9; // percentage of screen width
   double _crosshairHeight = 100.0; // fixed height in pixels
-  
+
   // Results panel state
   bool _isResultsExpanded = true;
 
@@ -102,12 +101,12 @@ class _PhotomathScreenState extends State<PhotomathScreen>
           enableAudio: false,
         );
         await _cameraController!.initialize();
-        
+
         // Turn off flash by default
         if (_cameraController!.value.isInitialized) {
           await _cameraController!.setFlashMode(FlashMode.off);
         }
-        
+
         if (mounted) {
           setState(() {
             _isInitialized = true;
@@ -132,10 +131,10 @@ class _PhotomathScreenState extends State<PhotomathScreen>
 
     try {
       final XFile image = await _cameraController!.takePicture();
-      
+
       // Crop image to crosshair area for better OCR accuracy
       final File croppedFile = await _cropImageToCrosshair(image.path);
-      
+
       final inputImage = InputImage.fromFilePath(croppedFile.path);
       final recognizedText = await _textRecognizer.processImage(inputImage);
 
@@ -178,34 +177,38 @@ class _PhotomathScreenState extends State<PhotomathScreen>
     try {
       final bytes = await File(imagePath).readAsBytes();
       final image = img.decodeImage(bytes);
-      
+
       if (image == null) {
         return File(imagePath);
       }
-      
+
       // Calculate crop area based on crosshair position
       // Crosshair is centered, width is _crosshairWidth of screen, height is _crosshairHeight
       final screenWidth = MediaQuery.of(context).size.width;
-      final screenHeight = MediaQuery.of(context).size.height * 0.4; // Camera takes 40% (flex 2 of 5)
-      
+      final screenHeight = MediaQuery.of(context).size.height *
+          0.4; // Camera takes 40% (flex 2 of 5)
+
       // Scale factors between camera preview and actual image
       final scaleX = image.width / screenWidth;
       final scaleY = image.height / screenHeight;
-      
+
       // Crosshair dimensions in image coordinates
       final crosshairWidthPx = (screenWidth * _crosshairWidth) * scaleX;
       final crosshairHeightPx = _crosshairHeight * scaleY;
-      
+
       // Center position
       final centerX = image.width / 2;
       final centerY = image.height / 2;
-      
+
       // Crop bounds
-      final cropX = (centerX - crosshairWidthPx / 2).clamp(0, image.width - 1).toInt();
-      final cropY = (centerY - crosshairHeightPx / 2).clamp(0, image.height - 1).toInt();
+      final cropX =
+          (centerX - crosshairWidthPx / 2).clamp(0, image.width - 1).toInt();
+      final cropY =
+          (centerY - crosshairHeightPx / 2).clamp(0, image.height - 1).toInt();
       final cropWidth = crosshairWidthPx.clamp(1, image.width - cropX).toInt();
-      final cropHeight = crosshairHeightPx.clamp(1, image.height - cropY).toInt();
-      
+      final cropHeight =
+          crosshairHeightPx.clamp(1, image.height - cropY).toInt();
+
       // Crop the image
       final croppedImage = img.copyCrop(
         image,
@@ -214,20 +217,21 @@ class _PhotomathScreenState extends State<PhotomathScreen>
         width: cropWidth,
         height: cropHeight,
       );
-      
+
       // Apply image enhancements for better OCR
       final enhanced = img.adjustColor(
         croppedImage,
         contrast: 1.3,
         brightness: 1.1,
       );
-      
+
       // Save cropped image
       final tempDir = Directory.systemTemp;
-      final croppedPath = '${tempDir.path}/cropped_math_${DateTime.now().millisecondsSinceEpoch}.jpg';
+      final croppedPath =
+          '${tempDir.path}/cropped_math_${DateTime.now().millisecondsSinceEpoch}.jpg';
       final croppedFile = File(croppedPath);
       await croppedFile.writeAsBytes(img.encodeJpg(enhanced, quality: 95));
-      
+
       return croppedFile;
     } catch (e) {
       debugPrint('Error cropping image: $e');
@@ -303,9 +307,12 @@ class _PhotomathScreenState extends State<PhotomathScreen>
         .replaceAll(RegExp(r's\s*i\s*n\s*h', caseSensitive: false), 'sinh')
         .replaceAll(RegExp(r'c\s*o\s*s\s*h', caseSensitive: false), 'cosh')
         .replaceAll(RegExp(r't\s*a\s*n\s*h', caseSensitive: false), 'tanh')
-        .replaceAll(RegExp(r'a\s*r\s*c\s*s\s*i\s*n', caseSensitive: false), 'arcsin')
-        .replaceAll(RegExp(r'a\s*r\s*c\s*c\s*o\s*s', caseSensitive: false), 'arccos')
-        .replaceAll(RegExp(r'a\s*r\s*c\s*t\s*a\s*n', caseSensitive: false), 'arctan')
+        .replaceAll(
+            RegExp(r'a\s*r\s*c\s*s\s*i\s*n', caseSensitive: false), 'arcsin')
+        .replaceAll(
+            RegExp(r'a\s*r\s*c\s*c\s*o\s*s', caseSensitive: false), 'arccos')
+        .replaceAll(
+            RegExp(r'a\s*r\s*c\s*t\s*a\s*n', caseSensitive: false), 'arctan')
         .replaceAll(RegExp(r's\s*i\s*n', caseSensitive: false), 'sin')
         .replaceAll(RegExp(r'c\s*o\s*s', caseSensitive: false), 'cos')
         .replaceAll(RegExp(r't\s*a\s*n', caseSensitive: false), 'tan')
@@ -367,9 +374,13 @@ class _PhotomathScreenState extends State<PhotomathScreen>
         _solveLogarithmAdvanced(problem);
       } else if (problem.contains('!') || problem.contains('fact')) {
         _solveFactorial(problem);
-      } else if (problem.contains('ncr') || problem.contains('npr') || problem.contains('choose')) {
+      } else if (problem.contains('ncr') ||
+          problem.contains('npr') ||
+          problem.contains('choose')) {
         _solveCombinatorics(problem);
-      } else if (problem.contains('sqrt') || problem.contains('cbrt') || problem.contains('^')) {
+      } else if (problem.contains('sqrt') ||
+          problem.contains('cbrt') ||
+          problem.contains('^')) {
         _solveExponentOrRootAdvanced(problem);
       } else if (problem.contains('%')) {
         _solvePercentage(problem);
@@ -391,31 +402,43 @@ class _PhotomathScreenState extends State<PhotomathScreen>
   }
 
   // Problem type detection helpers
-  bool _isDerivative(String p) => 
-      p.contains('derivative') || p.contains('d/dx') || p.contains("f'") || 
-      p.contains('differentiate') || p.contains("dy/dx");
-      
-  bool _isIntegral(String p) => 
-      p.contains('integral') || p.contains('integrate') || p.contains('∫') ||
+  bool _isDerivative(String p) =>
+      p.contains('derivative') ||
+      p.contains('d/dx') ||
+      p.contains("f'") ||
+      p.contains('differentiate') ||
+      p.contains("dy/dx");
+
+  bool _isIntegral(String p) =>
+      p.contains('integral') ||
+      p.contains('integrate') ||
+      p.contains('∫') ||
       p.contains('antiderivative');
-      
-  bool _isLimit(String p) => 
-      p.contains('lim') || p.contains('limit') || p.contains('→') || p.contains('->');
-      
-  bool _isTrigEquation(String p) => 
-      p.contains('=') && (_hasTrigFunction(p));
-      
+
+  bool _isLimit(String p) =>
+      p.contains('lim') ||
+      p.contains('limit') ||
+      p.contains('→') ||
+      p.contains('->');
+
+  bool _isTrigEquation(String p) => p.contains('=') && (_hasTrigFunction(p));
+
   bool _hasTrigFunction(String p) =>
-      p.contains('sin') || p.contains('cos') || p.contains('tan') ||
-      p.contains('cot') || p.contains('sec') || p.contains('csc') ||
-      p.contains('sinh') || p.contains('cosh') || p.contains('tanh');
-      
+      p.contains('sin') ||
+      p.contains('cos') ||
+      p.contains('tan') ||
+      p.contains('cot') ||
+      p.contains('sec') ||
+      p.contains('csc') ||
+      p.contains('sinh') ||
+      p.contains('cosh') ||
+      p.contains('tanh');
+
   bool _isSystemOfEquations(String p) =>
       p.contains(';') || (p.contains('and') && p.contains('='));
-      
-  bool _isCubicEquation(String p) =>
-      p.contains('^3') || p.contains('x³');
-      
+
+  bool _isCubicEquation(String p) => p.contains('^3') || p.contains('x³');
+
   bool _isQuadraticEquation(String p) =>
       p.contains('^2') || p.contains('x²') || p.contains('x*x');
 
@@ -435,62 +458,76 @@ class _PhotomathScreenState extends State<PhotomathScreen>
 
   void _solveLimit(String problem) {
     _steps.add(MathStep(problem, 'Evaluating limit', StepType.problem));
-    
+
     // Extract limit expression: lim x->a f(x)
-    RegExp limitPattern = RegExp(r'lim\s*(?:x\s*(?:->|→)\s*(\d+|infinity|∞))?\s*(.+)');
+    RegExp limitPattern =
+        RegExp(r'lim\s*(?:x\s*(?:->|→)\s*(\d+|infinity|∞))?\s*(.+)');
     var match = limitPattern.firstMatch(problem);
-    
+
     if (match != null) {
       String? approach = match.group(1) ?? '0';
       String expr = match.group(2) ?? problem;
-      
-      _steps.add(MathStep('x → $approach', 'Approaching value', StepType.simplify));
-      
+
+      _steps.add(
+          MathStep('x → $approach', 'Approaching value', StepType.simplify));
+
       // Direct substitution for simple cases
       if (approach == 'infinity' || approach == '∞') {
-        _steps.add(MathStep('As x → ∞', 'Analyzing behavior at infinity', StepType.calculate));
+        _steps.add(MathStep(
+            'As x → ∞', 'Analyzing behavior at infinity', StepType.calculate));
         // Check if polynomial
         if (expr.contains('^')) {
-          _steps.add(MathStep('For polynomials, highest degree term dominates', 'Limit rule', StepType.rule));
+          _steps.add(MathStep('For polynomials, highest degree term dominates',
+              'Limit rule', StepType.rule));
         }
         _solution = 'Limit = ∞ (or analyze highest degree term)';
       } else {
-        _steps.add(MathStep('Substitute x = $approach', 'Direct substitution', StepType.substitute));
-        
+        _steps.add(MathStep('Substitute x = $approach', 'Direct substitution',
+            StepType.substitute));
+
         // Try simple evaluation
         String evalExpr = expr.replaceAll('x', '($approach)');
         try {
           double result = _calculate(evalExpr);
-          _steps.add(MathStep('= ${_formatNumber(result)}', 'Evaluation', StepType.calculate));
+          _steps.add(MathStep(
+              '= ${_formatNumber(result)}', 'Evaluation', StepType.calculate));
           _solution = 'lim = ${_formatNumber(result)}';
         } catch (e) {
-          _solution = 'Limit requires L\'Hôpital\'s rule or algebraic manipulation';
-          _steps.add(MathStep('0/0 or ∞/∞ form', 'Indeterminate form', StepType.note));
+          _solution =
+              'Limit requires L\'Hôpital\'s rule or algebraic manipulation';
+          _steps.add(
+              MathStep('0/0 or ∞/∞ form', 'Indeterminate form', StepType.note));
         }
       }
     } else {
       _solution = 'Could not parse limit expression';
     }
-    
+
     _steps.add(MathStep(_solution, 'Final answer', StepType.result));
   }
 
   void _solveTrigEquation(String problem) {
-    _steps.add(MathStep(problem, 'Solving trigonometric equation', StepType.problem));
-    
+    _steps.add(
+        MathStep(problem, 'Solving trigonometric equation', StepType.problem));
+
     // Common trig equations
     if (problem.contains('sin') && problem.contains('=')) {
       var parts = problem.split('=');
       String rightSide = parts.length > 1 ? parts[1].trim() : '0';
       double value = double.tryParse(rightSide) ?? 0;
-      
+
       if (value >= -1 && value <= 1) {
         double angle = math.asin(value) * 180 / math.pi;
-        _steps.add(MathStep('sin(x) = $value', 'Given equation', StepType.simplify));
-        _steps.add(MathStep('x = arcsin($value)', 'Taking inverse sine', StepType.calculate));
-        _steps.add(MathStep('x = ${_formatNumber(angle)}° + 360°n', 'Principal + period', StepType.calculate));
-        _steps.add(MathStep('x = ${_formatNumber(180 - angle)}° + 360°n', 'Second solution', StepType.calculate));
-        _solution = 'x = ${_formatNumber(angle)}° or ${_formatNumber(180 - angle)}° + 360°n';
+        _steps.add(
+            MathStep('sin(x) = $value', 'Given equation', StepType.simplify));
+        _steps.add(MathStep(
+            'x = arcsin($value)', 'Taking inverse sine', StepType.calculate));
+        _steps.add(MathStep('x = ${_formatNumber(angle)}° + 360°n',
+            'Principal + period', StepType.calculate));
+        _steps.add(MathStep('x = ${_formatNumber(180 - angle)}° + 360°n',
+            'Second solution', StepType.calculate));
+        _solution =
+            'x = ${_formatNumber(angle)}° or ${_formatNumber(180 - angle)}° + 360°n';
       } else {
         _solution = 'No real solution (|sin(x)| ≤ 1)';
       }
@@ -498,12 +535,15 @@ class _PhotomathScreenState extends State<PhotomathScreen>
       var parts = problem.split('=');
       String rightSide = parts.length > 1 ? parts[1].trim() : '0';
       double value = double.tryParse(rightSide) ?? 0;
-      
+
       if (value >= -1 && value <= 1) {
         double angle = math.acos(value) * 180 / math.pi;
-        _steps.add(MathStep('cos(x) = $value', 'Given equation', StepType.simplify));
-        _steps.add(MathStep('x = arccos($value)', 'Taking inverse cosine', StepType.calculate));
-        _steps.add(MathStep('x = ±${_formatNumber(angle)}° + 360°n', 'Solutions', StepType.calculate));
+        _steps.add(
+            MathStep('cos(x) = $value', 'Given equation', StepType.simplify));
+        _steps.add(MathStep(
+            'x = arccos($value)', 'Taking inverse cosine', StepType.calculate));
+        _steps.add(MathStep('x = ±${_formatNumber(angle)}° + 360°n',
+            'Solutions', StepType.calculate));
         _solution = 'x = ±${_formatNumber(angle)}° + 360°n';
       } else {
         _solution = 'No real solution (|cos(x)| ≤ 1)';
@@ -512,52 +552,64 @@ class _PhotomathScreenState extends State<PhotomathScreen>
       var parts = problem.split('=');
       String rightSide = parts.length > 1 ? parts[1].trim() : '0';
       double value = double.tryParse(rightSide) ?? 0;
-      
+
       double angle = math.atan(value) * 180 / math.pi;
-      _steps.add(MathStep('tan(x) = $value', 'Given equation', StepType.simplify));
-      _steps.add(MathStep('x = arctan($value)', 'Taking inverse tangent', StepType.calculate));
-      _steps.add(MathStep('x = ${_formatNumber(angle)}° + 180°n', 'Solution with period', StepType.calculate));
+      _steps.add(
+          MathStep('tan(x) = $value', 'Given equation', StepType.simplify));
+      _steps.add(MathStep(
+          'x = arctan($value)', 'Taking inverse tangent', StepType.calculate));
+      _steps.add(MathStep('x = ${_formatNumber(angle)}° + 180°n',
+          'Solution with period', StepType.calculate));
       _solution = 'x = ${_formatNumber(angle)}° + 180°n';
     } else {
       _solution = 'Complex trig equation - try manual solving';
     }
-    
+
     _steps.add(MathStep(_solution, 'Final answer', StepType.result));
   }
 
   void _solveSystemOfEquations(String problem) {
-    _steps.add(MathStep(problem, 'Solving system of equations', StepType.problem));
-    
+    _steps.add(
+        MathStep(problem, 'Solving system of equations', StepType.problem));
+
     // Split by semicolon or 'and'
-    List<String> equations = problem.contains(';') 
-        ? problem.split(';') 
-        : problem.split(' and ');
-    
+    List<String> equations =
+        problem.contains(';') ? problem.split(';') : problem.split(' and ');
+
     if (equations.length == 2) {
-      _steps.add(MathStep('Eq 1: ${equations[0].trim()}', 'First equation', StepType.simplify));
-      _steps.add(MathStep('Eq 2: ${equations[1].trim()}', 'Second equation', StepType.simplify));
-      _steps.add(MathStep('Using substitution or elimination method', 'Approach', StepType.rule));
-      
+      _steps.add(MathStep(
+          'Eq 1: ${equations[0].trim()}', 'First equation', StepType.simplify));
+      _steps.add(MathStep('Eq 2: ${equations[1].trim()}', 'Second equation',
+          StepType.simplify));
+      _steps.add(MathStep('Using substitution or elimination method',
+          'Approach', StepType.rule));
+
       // Simple case: try to extract and solve
       // For now, provide guidance
-      _solution = 'System requires manual solving:\n1. Solve one equation for x or y\n2. Substitute into the other\n3. Solve for remaining variable';
+      _solution =
+          'System requires manual solving:\n1. Solve one equation for x or y\n2. Substitute into the other\n3. Solve for remaining variable';
     } else {
       _solution = 'Please enter two equations separated by semicolon';
     }
-    
+
     _steps.add(MathStep(_solution, 'Guidance', StepType.note));
   }
 
   void _solveCubicEquation(String problem) {
     _steps.add(MathStep(problem, 'Solving cubic equation', StepType.problem));
-    _steps.add(MathStep('ax³ + bx² + cx + d = 0', 'Standard form', StepType.rule));
-    
+    _steps.add(
+        MathStep('ax³ + bx² + cx + d = 0', 'Standard form', StepType.rule));
+
     // For now, provide factoring guidance
-    _steps.add(MathStep('Try rational root theorem', 'Method 1', StepType.note));
-    _steps.add(MathStep('Possible roots: ±(factors of d)/(factors of a)', 'Finding roots', StepType.calculate));
-    _steps.add(MathStep('After finding one root, use polynomial division', 'Reduce to quadratic', StepType.note));
-    
-    _solution = 'Cubic equations: Try x = ±1, ±2, ±3... to find a root, then factor';
+    _steps
+        .add(MathStep('Try rational root theorem', 'Method 1', StepType.note));
+    _steps.add(MathStep('Possible roots: ±(factors of d)/(factors of a)',
+        'Finding roots', StepType.calculate));
+    _steps.add(MathStep('After finding one root, use polynomial division',
+        'Reduce to quadratic', StepType.note));
+
+    _solution =
+        'Cubic equations: Try x = ±1, ±2, ±3... to find a root, then factor';
     _steps.add(MathStep(_solution, 'Guidance', StepType.result));
   }
 
@@ -578,76 +630,82 @@ class _PhotomathScreenState extends State<PhotomathScreen>
 
   void _solveFactorial(String problem) {
     _steps.add(MathStep(problem, 'Calculating factorial', StepType.problem));
-    
+
     RegExp factPattern = RegExp(r'(\d+)[!]|fact\(?(\d+)\)?');
     var match = factPattern.firstMatch(problem);
-    
+
     if (match != null) {
       int n = int.parse(match.group(1) ?? match.group(2) ?? '0');
-      
+
       if (n > 20) {
         _solution = 'Factorial too large (n ≤ 20 supported)';
         return;
       }
-      
-      _steps.add(MathStep('n! = n × (n-1) × (n-2) × ... × 2 × 1', 'Factorial definition', StepType.rule));
-      
+
+      _steps.add(MathStep('n! = n × (n-1) × (n-2) × ... × 2 × 1',
+          'Factorial definition', StepType.rule));
+
       int result = 1;
       String expansion = '';
       for (int i = n; i >= 1; i--) {
         result *= i;
         expansion += i.toString() + (i > 1 ? ' × ' : '');
       }
-      
+
       _steps.add(MathStep('$n! = $expansion', 'Expanding', StepType.calculate));
       _steps.add(MathStep('= $result', 'Calculating', StepType.calculate));
-      
+
       _solution = '$n! = $result';
       _lastAnswer = result.toString();
     } else {
       _solution = 'Could not parse factorial';
     }
-    
+
     _steps.add(MathStep(_solution, 'Final answer', StepType.result));
   }
 
   void _solveCombinatorics(String problem) {
     _steps.add(MathStep(problem, 'Solving combinatorics', StepType.problem));
-    
+
     // nCr = n! / (r! * (n-r)!)
-    RegExp ncrPattern = RegExp(r'(\d+)\s*(?:c|choose)\s*(\d+)', caseSensitive: false);
+    RegExp ncrPattern =
+        RegExp(r'(\d+)\s*(?:c|choose)\s*(\d+)', caseSensitive: false);
     // nPr = n! / (n-r)!
     RegExp nprPattern = RegExp(r'(\d+)\s*p\s*(\d+)', caseSensitive: false);
-    
+
     var ncrMatch = ncrPattern.firstMatch(problem);
     var nprMatch = nprPattern.firstMatch(problem);
-    
+
     if (ncrMatch != null) {
       int n = int.parse(ncrMatch.group(1)!);
       int r = int.parse(ncrMatch.group(2)!);
-      
-      _steps.add(MathStep('nCr = n! / (r! × (n-r)!)', 'Combination formula', StepType.rule));
-      _steps.add(MathStep('${n}C$r = $n! / ($r! × ${n-r}!)', 'Substituting', StepType.substitute));
-      
+
+      _steps.add(MathStep(
+          'nCr = n! / (r! × (n-r)!)', 'Combination formula', StepType.rule));
+      _steps.add(MathStep('${n}C$r = $n! / ($r! × ${n - r}!)', 'Substituting',
+          StepType.substitute));
+
       int result = _factorial(n) ~/ (_factorial(r) * _factorial(n - r));
-      
+
       _solution = '${n}C$r = $result';
       _lastAnswer = result.toString();
     } else if (nprMatch != null) {
       int n = int.parse(nprMatch.group(1)!);
       int r = int.parse(nprMatch.group(2)!);
-      
-      _steps.add(MathStep('nPr = n! / (n-r)!', 'Permutation formula', StepType.rule));
-      _steps.add(MathStep('${n}P$r = $n! / ${n-r}!', 'Substituting', StepType.substitute));
-      
+
+      _steps.add(
+          MathStep('nPr = n! / (n-r)!', 'Permutation formula', StepType.rule));
+      _steps.add(MathStep(
+          '${n}P$r = $n! / ${n - r}!', 'Substituting', StepType.substitute));
+
       int result = _factorial(n) ~/ _factorial(n - r);
-      
+
       _solution = '${n}P$r = $result';
       _lastAnswer = result.toString();
     } else {
       _solution = 'Use format: nCr (e.g., 5C2) or nPr (e.g., 5P2)';
     }
-    
+
     _steps.add(MathStep(_solution, 'Final answer', StepType.result));
   }
 
@@ -667,21 +725,23 @@ class _PhotomathScreenState extends State<PhotomathScreen>
 
   void _solvePercentage(String problem) {
     _steps.add(MathStep(problem, 'Calculating percentage', StepType.problem));
-    
+
     // Pattern: X% of Y or X% * Y
     RegExp percentOfPattern = RegExp(r'(\d+\.?\d*)%\s*(?:of|\*)\s*(\d+\.?\d*)');
     var match = percentOfPattern.firstMatch(problem);
-    
+
     if (match != null) {
       double percent = double.parse(match.group(1)!);
       double value = double.parse(match.group(2)!);
-      
+
       _steps.add(MathStep('$percent% of $value', 'Given', StepType.simplify));
-      _steps.add(MathStep('= ($percent/100) × $value', 'Converting %', StepType.calculate));
-      
+      _steps.add(MathStep(
+          '= ($percent/100) × $value', 'Converting %', StepType.calculate));
+
       double result = (percent / 100) * value;
-      
-      _steps.add(MathStep('= ${_formatNumber(result)}', 'Result', StepType.calculate));
+
+      _steps.add(
+          MathStep('= ${_formatNumber(result)}', 'Result', StepType.calculate));
       _solution = '$percent% of $value = ${_formatNumber(result)}';
       _lastAnswer = _formatNumber(result);
     } else {
@@ -691,14 +751,15 @@ class _PhotomathScreenState extends State<PhotomathScreen>
       if (simpleMatch != null) {
         double percent = double.parse(simpleMatch.group(1)!);
         double decimal = percent / 100;
-        _steps.add(MathStep('$percent% = $percent/100', 'Converting to decimal', StepType.calculate));
+        _steps.add(MathStep('$percent% = $percent/100', 'Converting to decimal',
+            StepType.calculate));
         _solution = '$percent% = ${_formatNumber(decimal)}';
         _lastAnswer = _formatNumber(decimal);
       } else {
         _solution = 'Could not parse percentage';
       }
     }
-    
+
     _steps.add(MathStep(_solution, 'Final answer', StepType.result));
   }
 
@@ -725,7 +786,9 @@ class _PhotomathScreenState extends State<PhotomathScreen>
     String right = parts[1].trim();
 
     // Check for quadratic equation (contains x^2 or x*x)
-    if (equation.contains('^2') || equation.contains('x*x') || equation.contains('x²')) {
+    if (equation.contains('^2') ||
+        equation.contains('x*x') ||
+        equation.contains('x²')) {
       _solveQuadratic(equation);
       return;
     }
@@ -735,8 +798,10 @@ class _PhotomathScreenState extends State<PhotomathScreen>
   }
 
   void _solveLinear(String left, String right) {
-    _steps.add(MathStep('$left = $right', 'This is a linear equation', StepType.problem));
-    _steps.add(MathStep('Move x terms left, constants right', 'Rearranging', StepType.simplify));
+    _steps.add(MathStep(
+        '$left = $right', 'This is a linear equation', StepType.problem));
+    _steps.add(MathStep('Move x terms left, constants right', 'Rearranging',
+        StepType.simplify));
 
     try {
       // Parse coefficients
@@ -745,14 +810,17 @@ class _PhotomathScreenState extends State<PhotomathScreen>
       double rightCoeff = _extractCoefficient(right, 'x');
       double rightConst = _extractConstant(right);
 
-      _steps.add(MathStep('Left: ${leftCoeff}x + $leftConst', 'Parsing left side', StepType.calculate));
-      _steps.add(MathStep('Right: ${rightCoeff}x + $rightConst', 'Parsing right side', StepType.calculate));
+      _steps.add(MathStep('Left: ${leftCoeff}x + $leftConst',
+          'Parsing left side', StepType.calculate));
+      _steps.add(MathStep('Right: ${rightCoeff}x + $rightConst',
+          'Parsing right side', StepType.calculate));
 
       // Combine: (leftCoeff - rightCoeff)x = rightConst - leftConst
       double finalCoeff = leftCoeff - rightCoeff;
       double finalConst = rightConst - leftConst;
 
-      _steps.add(MathStep('${finalCoeff}x = $finalConst', 'Combining like terms', StepType.simplify));
+      _steps.add(MathStep('${finalCoeff}x = $finalConst',
+          'Combining like terms', StepType.simplify));
 
       if (finalCoeff == 0) {
         if (finalConst == 0) {
@@ -762,20 +830,25 @@ class _PhotomathScreenState extends State<PhotomathScreen>
         }
       } else {
         double result = finalConst / finalCoeff;
-        _steps.add(MathStep('x = $finalConst ÷ $finalCoeff', 'Dividing both sides by $finalCoeff', StepType.calculate));
-        _steps.add(MathStep('x = ${_formatNumber(result)}', 'Final answer', StepType.result));
+        _steps.add(MathStep('x = $finalConst ÷ $finalCoeff',
+            'Dividing both sides by $finalCoeff', StepType.calculate));
+        _steps.add(MathStep(
+            'x = ${_formatNumber(result)}', 'Final answer', StepType.result));
         _solution = 'x = ${_formatNumber(result)}';
         _lastAnswer = _formatNumber(result);
       }
     } catch (e) {
       _solution = 'Could not solve linear equation';
-      _steps.add(MathStep('Error', 'Error parsing equation coefficients', StepType.error));
+      _steps.add(MathStep(
+          'Error', 'Error parsing equation coefficients', StepType.error));
     }
   }
 
   void _solveQuadratic(String equation) {
-    _steps.add(MathStep(equation, 'This is a quadratic equation', StepType.problem));
-    _steps.add(MathStep('x = (-b ± √(b²-4ac)) / 2a', 'Using quadratic formula', StepType.rule));
+    _steps.add(
+        MathStep(equation, 'This is a quadratic equation', StepType.problem));
+    _steps.add(MathStep(
+        'x = (-b ± √(b²-4ac)) / 2a', 'Using quadratic formula', StepType.rule));
 
     try {
       // Parse ax² + bx + c = 0
@@ -783,13 +856,13 @@ class _PhotomathScreenState extends State<PhotomathScreen>
 
       // Normalize equation to standard form
       String normalized = equation.replaceAll(' ', '').toLowerCase();
-      
+
       // Move everything to left side if needed
       if (normalized.contains('=')) {
         var parts = normalized.split('=');
         String leftSide = parts[0];
         String rightSide = parts[1];
-        
+
         // If right side is not just 0, we need to handle it
         if (rightSide != '0') {
           // For simplicity, assume standard form ax^2+bx+c=0
@@ -834,30 +907,37 @@ class _PhotomathScreenState extends State<PhotomathScreen>
       // If we couldn't parse properly, try simpler approach
       if (a == 0) a = 1;
 
-      _steps.add(MathStep('a = $a, b = $b, c = $c', 'Identified coefficients', StepType.simplify));
+      _steps.add(MathStep('a = $a, b = $b, c = $c', 'Identified coefficients',
+          StepType.simplify));
 
       // Calculate discriminant
       double discriminant = b * b - 4 * a * c;
-      _steps.add(MathStep('Δ = b² - 4ac = ${_formatNumber(discriminant)}', 'Calculate discriminant', StepType.calculate));
+      _steps.add(MathStep('Δ = b² - 4ac = ${_formatNumber(discriminant)}',
+          'Calculate discriminant', StepType.calculate));
 
       if (discriminant < 0) {
         double realPart = -b / (2 * a);
         double imaginaryPart = math.sqrt(-discriminant) / (2 * a);
-        _steps.add(MathStep('Δ < 0, complex roots', 'Discriminant is negative', StepType.note));
+        _steps.add(MathStep(
+            'Δ < 0, complex roots', 'Discriminant is negative', StepType.note));
         _solution =
             'x₁ = ${_formatNumber(realPart)} + ${_formatNumber(imaginaryPart)}i\n'
             'x₂ = ${_formatNumber(realPart)} - ${_formatNumber(imaginaryPart)}i';
       } else if (discriminant == 0) {
         double x = -b / (2 * a);
-        _steps.add(MathStep('x = -b / 2a = ${_formatNumber(x)}', 'Discriminant is zero (double root)', StepType.calculate));
-        _steps.add(MathStep('x = ${_formatNumber(x)}', 'Final answer', StepType.result));
+        _steps.add(MathStep('x = -b / 2a = ${_formatNumber(x)}',
+            'Discriminant is zero (double root)', StepType.calculate));
+        _steps.add(MathStep(
+            'x = ${_formatNumber(x)}', 'Final answer', StepType.result));
         _solution = 'x = ${_formatNumber(x)} (double root)';
         _lastAnswer = _formatNumber(x);
       } else {
         double x1 = (-b + math.sqrt(discriminant)) / (2 * a);
         double x2 = (-b - math.sqrt(discriminant)) / (2 * a);
-        _steps.add(MathStep('x₁ = (-b + √Δ) / 2a = ${_formatNumber(x1)}', 'First root', StepType.calculate));
-        _steps.add(MathStep('x₂ = (-b - √Δ) / 2a = ${_formatNumber(x2)}', 'Second root', StepType.calculate));
+        _steps.add(MathStep('x₁ = (-b + √Δ) / 2a = ${_formatNumber(x1)}',
+            'First root', StepType.calculate));
+        _steps.add(MathStep('x₂ = (-b - √Δ) / 2a = ${_formatNumber(x2)}',
+            'Second root', StepType.calculate));
         _solution = 'x₁ = ${_formatNumber(x1)}\nx₂ = ${_formatNumber(x2)}';
         _lastAnswer = _formatNumber(x1);
       }
@@ -881,7 +961,8 @@ class _PhotomathScreenState extends State<PhotomathScreen>
         .replaceAll(')', '')
         .trim();
 
-    _steps.add(MathStep('f(x) = $expr', 'Expression to differentiate', StepType.simplify));
+    _steps.add(MathStep(
+        'f(x) = $expr', 'Expression to differentiate', StepType.simplify));
 
     // Power rule: d/dx(x^n) = n*x^(n-1)
     RegExp powerPattern = RegExp(r'(\d*)x\^(\d+)');
@@ -895,15 +976,20 @@ class _PhotomathScreenState extends State<PhotomathScreen>
       int newPower = power - 1;
 
       _steps.add(MathStep('d/dx(xⁿ) = n·xⁿ⁻¹', 'Power Rule', StepType.rule));
-      _steps.add(MathStep('n = $power, coefficient = ${coeff.toInt()}', 'Identifying values', StepType.calculate));
-      _steps.add(MathStep('$power × ${coeff == 1 ? '' : '${coeff.toInt()} = '}${newCoeff.toInt()}', 'New coefficient', StepType.calculate));
+      _steps.add(MathStep('n = $power, coefficient = ${coeff.toInt()}',
+          'Identifying values', StepType.calculate));
+      _steps.add(MathStep(
+          '$power × ${coeff == 1 ? '' : '${coeff.toInt()} = '}${newCoeff.toInt()}',
+          'New coefficient',
+          StepType.calculate));
 
       if (newPower == 0) {
         _solution = "f'(x) = ${_formatNumber(newCoeff)}";
       } else if (newPower == 1) {
         _solution = "f'(x) = ${newCoeff == 1 ? '' : _formatNumber(newCoeff)}x";
       } else {
-        _solution = "f'(x) = ${newCoeff == 1 ? '' : _formatNumber(newCoeff)}x^$newPower";
+        _solution =
+            "f'(x) = ${newCoeff == 1 ? '' : _formatNumber(newCoeff)}x^$newPower";
       }
       _steps.add(MathStep(_solution, 'Final answer', StepType.result));
       _lastAnswer = _solution;
@@ -916,9 +1002,9 @@ class _PhotomathScreenState extends State<PhotomathScreen>
     if (simpleMatch != null) {
       int power = int.parse(simpleMatch.group(1)!);
       int newPower = power - 1;
-      
+
       _steps.add(MathStep('d/dx(xⁿ) = n·xⁿ⁻¹', 'Power Rule', StepType.rule));
-      
+
       if (newPower == 0) {
         _solution = "f'(x) = $power";
       } else if (newPower == 1) {
@@ -933,35 +1019,40 @@ class _PhotomathScreenState extends State<PhotomathScreen>
 
     // Trigonometric derivatives
     if (expr.contains('sin')) {
-      _steps.add(MathStep('d/dx(sin(x)) = cos(x)', 'Sine derivative rule', StepType.rule));
+      _steps.add(MathStep(
+          'd/dx(sin(x)) = cos(x)', 'Sine derivative rule', StepType.rule));
       _solution = "f'(x) = cos(x)";
       _steps.add(MathStep(_solution, 'Final answer', StepType.result));
       return;
     }
 
     if (expr.contains('cos')) {
-      _steps.add(MathStep('d/dx(cos(x)) = -sin(x)', 'Cosine derivative rule', StepType.rule));
+      _steps.add(MathStep(
+          'd/dx(cos(x)) = -sin(x)', 'Cosine derivative rule', StepType.rule));
       _solution = "f'(x) = -sin(x)";
       _steps.add(MathStep(_solution, 'Final answer', StepType.result));
       return;
     }
 
     if (expr.contains('tan')) {
-      _steps.add(MathStep('d/dx(tan(x)) = sec²(x)', 'Tangent derivative rule', StepType.rule));
+      _steps.add(MathStep(
+          'd/dx(tan(x)) = sec²(x)', 'Tangent derivative rule', StepType.rule));
       _solution = "f'(x) = sec²(x)";
       _steps.add(MathStep(_solution, 'Final answer', StepType.result));
       return;
     }
 
     if (expr.contains('ln') || expr.contains('log')) {
-      _steps.add(MathStep('d/dx(ln(x)) = 1/x', 'Natural log derivative', StepType.rule));
+      _steps.add(MathStep(
+          'd/dx(ln(x)) = 1/x', 'Natural log derivative', StepType.rule));
       _solution = "f'(x) = 1/x";
       _steps.add(MathStep(_solution, 'Final answer', StepType.result));
       return;
     }
 
     if (expr.contains('e^x')) {
-      _steps.add(MathStep('d/dx(eˣ) = eˣ', 'Exponential derivative', StepType.rule));
+      _steps.add(
+          MathStep('d/dx(eˣ) = eˣ', 'Exponential derivative', StepType.rule));
       _solution = "f'(x) = e^x";
       _steps.add(MathStep(_solution, 'Final answer', StepType.result));
       return;
@@ -977,18 +1068,21 @@ class _PhotomathScreenState extends State<PhotomathScreen>
 
     // If constant
     if (double.tryParse(expr.trim()) != null) {
-      _steps.add(MathStep('d/dx(c) = 0', 'Derivative of constant is 0', StepType.rule));
+      _steps.add(MathStep(
+          'd/dx(c) = 0', 'Derivative of constant is 0', StepType.rule));
       _solution = "f'(x) = 0";
       _steps.add(MathStep(_solution, 'Final answer', StepType.result));
       return;
     }
 
     _solution = 'Could not find derivative of: $expr';
-    _steps.add(MathStep('Supported: xⁿ, sin(x), cos(x), tan(x), ln(x), eˣ', 'Tip', StepType.note));
+    _steps.add(MathStep('Supported: xⁿ, sin(x), cos(x), tan(x), ln(x), eˣ',
+        'Tip', StepType.note));
   }
 
   void _solveIntegral(String problem) {
-    _steps.add(MathStep(problem, 'Finding integral (antiderivative)', StepType.problem));
+    _steps.add(MathStep(
+        problem, 'Finding integral (antiderivative)', StepType.problem));
 
     String expr = problem
         .replaceAll('integral', '')
@@ -999,7 +1093,8 @@ class _PhotomathScreenState extends State<PhotomathScreen>
         .replaceAll(')', '')
         .trim();
 
-    _steps.add(MathStep('∫$expr dx', 'Expression to integrate', StepType.simplify));
+    _steps.add(
+        MathStep('∫$expr dx', 'Expression to integrate', StepType.simplify));
 
     // Power rule: ∫x^n dx = x^(n+1)/(n+1) + C
     RegExp powerPattern = RegExp(r'(\d*)x\^(\d+)');
@@ -1011,13 +1106,16 @@ class _PhotomathScreenState extends State<PhotomathScreen>
 
       int newPower = power + 1;
 
-      _steps.add(MathStep('∫xⁿ dx = xⁿ⁺¹/(n+1) + C', 'Power Rule for integrals', StepType.rule));
-      _steps.add(MathStep('n = $power, new power = $newPower', 'Calculating new power', StepType.calculate));
-      
+      _steps.add(MathStep('∫xⁿ dx = xⁿ⁺¹/(n+1) + C', 'Power Rule for integrals',
+          StepType.rule));
+      _steps.add(MathStep('n = $power, new power = $newPower',
+          'Calculating new power', StepType.calculate));
+
       if (coeff == 1) {
         _solution = '∫x^$power dx = x^$newPower/$newPower + C';
       } else {
-        _solution = '∫${coeff.toInt()}x^$power dx = (${coeff.toInt()}/$newPower)x^$newPower + C';
+        _solution =
+            '∫${coeff.toInt()}x^$power dx = (${coeff.toInt()}/$newPower)x^$newPower + C';
       }
       _steps.add(MathStep(_solution, 'Final answer', StepType.result));
       return;
@@ -1029,15 +1127,17 @@ class _PhotomathScreenState extends State<PhotomathScreen>
     if (simpleMatch != null) {
       int power = int.parse(simpleMatch.group(1)!);
       int newPower = power + 1;
-      
-      _steps.add(MathStep('∫xⁿ dx = xⁿ⁺¹/(n+1) + C', 'Power Rule', StepType.rule));
+
+      _steps.add(
+          MathStep('∫xⁿ dx = xⁿ⁺¹/(n+1) + C', 'Power Rule', StepType.rule));
       _solution = '∫x^$power dx = x^$newPower/$newPower + C';
       _steps.add(MathStep(_solution, 'Final answer', StepType.result));
       return;
     }
 
     if (expr.trim() == 'x') {
-      _steps.add(MathStep('∫x dx = x²/2 + C', 'Power rule with n=1', StepType.rule));
+      _steps.add(
+          MathStep('∫x dx = x²/2 + C', 'Power rule with n=1', StepType.rule));
       _solution = '∫x dx = x²/2 + C';
       _steps.add(MathStep(_solution, 'Final answer', StepType.result));
       return;
@@ -1045,46 +1145,53 @@ class _PhotomathScreenState extends State<PhotomathScreen>
 
     if (double.tryParse(expr.trim()) != null) {
       double c = double.parse(expr.trim());
-      _steps.add(MathStep('∫k dx = kx + C', 'Integral of constant', StepType.rule));
+      _steps.add(
+          MathStep('∫k dx = kx + C', 'Integral of constant', StepType.rule));
       _solution = '∫${_formatNumber(c)} dx = ${_formatNumber(c)}x + C';
       _steps.add(MathStep(_solution, 'Final answer', StepType.result));
       return;
     }
 
     if (expr.contains('sin')) {
-      _steps.add(MathStep('∫sin(x) dx = -cos(x) + C', 'Sine integral rule', StepType.rule));
+      _steps.add(MathStep(
+          '∫sin(x) dx = -cos(x) + C', 'Sine integral rule', StepType.rule));
       _solution = '∫sin(x) dx = -cos(x) + C';
       _steps.add(MathStep(_solution, 'Final answer', StepType.result));
       return;
     }
 
     if (expr.contains('cos')) {
-      _steps.add(MathStep('∫cos(x) dx = sin(x) + C', 'Cosine integral rule', StepType.rule));
+      _steps.add(MathStep(
+          '∫cos(x) dx = sin(x) + C', 'Cosine integral rule', StepType.rule));
       _solution = '∫cos(x) dx = sin(x) + C';
       _steps.add(MathStep(_solution, 'Final answer', StepType.result));
       return;
     }
 
     if (expr.contains('e^x')) {
-      _steps.add(MathStep('∫eˣ dx = eˣ + C', 'Exponential integral rule', StepType.rule));
+      _steps.add(MathStep(
+          '∫eˣ dx = eˣ + C', 'Exponential integral rule', StepType.rule));
       _solution = '∫e^x dx = e^x + C';
       _steps.add(MathStep(_solution, 'Final answer', StepType.result));
       return;
     }
 
     if (expr.contains('1/x')) {
-      _steps.add(MathStep('∫(1/x) dx = ln|x| + C', 'Reciprocal integral rule', StepType.rule));
+      _steps.add(MathStep(
+          '∫(1/x) dx = ln|x| + C', 'Reciprocal integral rule', StepType.rule));
       _solution = '∫(1/x) dx = ln|x| + C';
       _steps.add(MathStep(_solution, 'Final answer', StepType.result));
       return;
     }
 
     _solution = 'Could not find integral of: $expr';
-    _steps.add(MathStep('Supported: xⁿ, sin(x), cos(x), eˣ, 1/x, constants', 'Tip', StepType.note));
+    _steps.add(MathStep('Supported: xⁿ, sin(x), cos(x), eˣ, 1/x, constants',
+        'Tip', StepType.note));
   }
 
   void _solveTrigonometry(String problem) {
-    _steps.add(MathStep(problem, 'Evaluating trigonometric expression', StepType.problem));
+    _steps.add(MathStep(
+        problem, 'Evaluating trigonometric expression', StepType.problem));
 
     try {
       // Extract angle value
@@ -1099,26 +1206,39 @@ class _PhotomathScreenState extends State<PhotomathScreen>
         bool isDegrees = angle > 6.28;
         double radians = isDegrees ? angle * math.pi / 180 : angle;
 
-        _steps.add(MathStep('${_formatNumber(angle)} ${isDegrees ? "degrees" : "radians"}', 'Input angle', StepType.simplify));
+        _steps.add(MathStep(
+            '${_formatNumber(angle)} ${isDegrees ? "degrees" : "radians"}',
+            'Input angle',
+            StepType.simplify));
         if (isDegrees) {
-          _steps.add(MathStep('${_formatNumber(radians)} rad', 'Converting to radians', StepType.calculate));
+          _steps.add(MathStep('${_formatNumber(radians)} rad',
+              'Converting to radians', StepType.calculate));
         }
 
         double result;
         String funcDisplay = func;
-        
+
         switch (func) {
           case 'sin':
             result = math.sin(radians);
-            _steps.add(MathStep('sin(${_formatNumber(angle)}${isDegrees ? "°" : ""}) = ${_formatNumber(result)}', 'Calculating sine', StepType.calculate));
+            _steps.add(MathStep(
+                'sin(${_formatNumber(angle)}${isDegrees ? "°" : ""}) = ${_formatNumber(result)}',
+                'Calculating sine',
+                StepType.calculate));
             break;
           case 'cos':
             result = math.cos(radians);
-            _steps.add(MathStep('cos(${_formatNumber(angle)}${isDegrees ? "°" : ""}) = ${_formatNumber(result)}', 'Calculating cosine', StepType.calculate));
+            _steps.add(MathStep(
+                'cos(${_formatNumber(angle)}${isDegrees ? "°" : ""}) = ${_formatNumber(result)}',
+                'Calculating cosine',
+                StepType.calculate));
             break;
           case 'tan':
             result = math.tan(radians);
-            _steps.add(MathStep('tan(${_formatNumber(angle)}${isDegrees ? "°" : ""}) = ${_formatNumber(result)}', 'Calculating tangent', StepType.calculate));
+            _steps.add(MathStep(
+                'tan(${_formatNumber(angle)}${isDegrees ? "°" : ""}) = ${_formatNumber(result)}',
+                'Calculating tangent',
+                StepType.calculate));
             break;
           case 'asin':
             if (angle < -1 || angle > 1) {
@@ -1126,7 +1246,10 @@ class _PhotomathScreenState extends State<PhotomathScreen>
               return;
             }
             result = math.asin(angle) * 180 / math.pi;
-            _steps.add(MathStep('arcsin(${_formatNumber(angle)}) = ${_formatNumber(result)}°', 'Calculating arcsine', StepType.calculate));
+            _steps.add(MathStep(
+                'arcsin(${_formatNumber(angle)}) = ${_formatNumber(result)}°',
+                'Calculating arcsine',
+                StepType.calculate));
             funcDisplay = 'arcsin';
             break;
           case 'acos':
@@ -1135,19 +1258,26 @@ class _PhotomathScreenState extends State<PhotomathScreen>
               return;
             }
             result = math.acos(angle) * 180 / math.pi;
-            _steps.add(MathStep('arccos(${_formatNumber(angle)}) = ${_formatNumber(result)}°', 'Calculating arccosine', StepType.calculate));
+            _steps.add(MathStep(
+                'arccos(${_formatNumber(angle)}) = ${_formatNumber(result)}°',
+                'Calculating arccosine',
+                StepType.calculate));
             funcDisplay = 'arccos';
             break;
           case 'atan':
             result = math.atan(angle) * 180 / math.pi;
-            _steps.add(MathStep('arctan(${_formatNumber(angle)}) = ${_formatNumber(result)}°', 'Calculating arctangent', StepType.calculate));
+            _steps.add(MathStep(
+                'arctan(${_formatNumber(angle)}) = ${_formatNumber(result)}°',
+                'Calculating arctangent',
+                StepType.calculate));
             funcDisplay = 'arctan';
             break;
           default:
             result = 0;
         }
 
-        _solution = '$funcDisplay(${_formatNumber(angle)}) = ${_formatNumber(result)}${func.startsWith('a') ? '°' : ''}';
+        _solution =
+            '$funcDisplay(${_formatNumber(angle)}) = ${_formatNumber(result)}${func.startsWith('a') ? '°' : ''}';
         _steps.add(MathStep(_solution, 'Final answer', StepType.result));
         _lastAnswer = _formatNumber(result);
         return;
@@ -1155,8 +1285,10 @@ class _PhotomathScreenState extends State<PhotomathScreen>
 
       // Trig identities
       if (problem.contains('sin^2') && problem.contains('cos^2')) {
-        _steps.add(MathStep('sin²(θ) + cos²(θ)', 'Recognizing Pythagorean identity', StepType.rule));
-        _steps.add(MathStep('= 1 for all θ', 'Identity result', StepType.result));
+        _steps.add(MathStep('sin²(θ) + cos²(θ)',
+            'Recognizing Pythagorean identity', StepType.rule));
+        _steps
+            .add(MathStep('= 1 for all θ', 'Identity result', StepType.result));
         _solution = 'sin²(x) + cos²(x) = 1';
         return;
       }
@@ -1182,20 +1314,25 @@ class _PhotomathScreenState extends State<PhotomathScreen>
 
         if (value <= 0) {
           _solution = 'Error: Logarithm is undefined for x ≤ 0';
-          _steps.add(MathStep('Domain: x > 0', 'Logarithm domain restriction', StepType.note));
+          _steps.add(MathStep(
+              'Domain: x > 0', 'Logarithm domain restriction', StepType.note));
           return;
         }
 
         double result;
         if (func == 'ln') {
           result = math.log(value);
-          _steps.add(MathStep('ln($value)', 'Natural logarithm (base e)', StepType.simplify));
-          _steps.add(MathStep('ln($value) = ${_formatNumber(result)}', 'Calculating', StepType.calculate));
+          _steps.add(MathStep(
+              'ln($value)', 'Natural logarithm (base e)', StepType.simplify));
+          _steps.add(MathStep('ln($value) = ${_formatNumber(result)}',
+              'Calculating', StepType.calculate));
           _solution = 'ln(${_formatNumber(value)}) = ${_formatNumber(result)}';
         } else {
           result = math.log(value) / math.ln10;
-          _steps.add(MathStep('log₁₀($value)', 'Logarithm base 10', StepType.simplify));
-          _steps.add(MathStep('log₁₀($value) = ${_formatNumber(result)}', 'Calculating', StepType.calculate));
+          _steps.add(MathStep(
+              'log₁₀($value)', 'Logarithm base 10', StepType.simplify));
+          _steps.add(MathStep('log₁₀($value) = ${_formatNumber(result)}',
+              'Calculating', StepType.calculate));
           _solution = 'log(${_formatNumber(value)}) = ${_formatNumber(result)}';
         }
 
@@ -1206,13 +1343,15 @@ class _PhotomathScreenState extends State<PhotomathScreen>
 
       // Log rules explanation
       if (problem.contains('log') && problem.contains('*')) {
-        _steps.add(MathStep('log(a·b) = log(a) + log(b)', 'Product rule', StepType.rule));
+        _steps.add(MathStep(
+            'log(a·b) = log(a) + log(b)', 'Product rule', StepType.rule));
         _solution = 'log(a × b) = log(a) + log(b)';
         return;
       }
 
       if (problem.contains('log') && problem.contains('/')) {
-        _steps.add(MathStep('log(a/b) = log(a) - log(b)', 'Quotient rule', StepType.rule));
+        _steps.add(MathStep(
+            'log(a/b) = log(a) - log(b)', 'Quotient rule', StepType.rule));
         _solution = 'log(a ÷ b) = log(a) - log(b)';
         return;
       }
@@ -1236,12 +1375,15 @@ class _PhotomathScreenState extends State<PhotomathScreen>
           double value = double.parse(match.group(1)!);
           if (value < 0) {
             _solution = 'Error: Cannot take square root of negative number';
-            _steps.add(MathStep('√$value is undefined in real numbers', 'Domain error', StepType.error));
+            _steps.add(MathStep('√$value is undefined in real numbers',
+                'Domain error', StepType.error));
             return;
           }
           double result = math.sqrt(value);
-          _steps.add(MathStep('√${_formatNumber(value)}', 'Square root', StepType.simplify));
-          _steps.add(MathStep('= ${_formatNumber(result)}', 'Result', StepType.calculate));
+          _steps.add(MathStep(
+              '√${_formatNumber(value)}', 'Square root', StepType.simplify));
+          _steps.add(MathStep(
+              '= ${_formatNumber(result)}', 'Result', StepType.calculate));
           _solution = '√${_formatNumber(value)} = ${_formatNumber(result)}';
           _steps.add(MathStep(_solution, 'Final answer', StepType.result));
           _lastAnswer = _formatNumber(result);
@@ -1257,10 +1399,16 @@ class _PhotomathScreenState extends State<PhotomathScreen>
           double base = double.parse(match.group(1)!);
           double exp = double.parse(match.group(2)!);
           double result = math.pow(base, exp).toDouble();
-          _steps.add(MathStep('${_formatNumber(base)}^${_formatNumber(exp)}', 'Exponentiation', StepType.simplify));
-          _steps.add(MathStep('${_formatNumber(base)} raised to power ${_formatNumber(exp)}', 'Calculating', StepType.calculate));
-          _steps.add(MathStep('= ${_formatNumber(result)}', 'Result', StepType.calculate));
-          _solution = '${_formatNumber(base)}^${_formatNumber(exp)} = ${_formatNumber(result)}';
+          _steps.add(MathStep('${_formatNumber(base)}^${_formatNumber(exp)}',
+              'Exponentiation', StepType.simplify));
+          _steps.add(MathStep(
+              '${_formatNumber(base)} raised to power ${_formatNumber(exp)}',
+              'Calculating',
+              StepType.calculate));
+          _steps.add(MathStep(
+              '= ${_formatNumber(result)}', 'Result', StepType.calculate));
+          _solution =
+              '${_formatNumber(base)}^${_formatNumber(exp)} = ${_formatNumber(result)}';
           _steps.add(MathStep(_solution, 'Final answer', StepType.result));
           _lastAnswer = _formatNumber(result);
           return;
@@ -1289,13 +1437,14 @@ class _PhotomathScreenState extends State<PhotomathScreen>
       _steps.add(MathStep(_formatNumber(result), 'Result', StepType.result));
     } catch (e) {
       _solution = 'Could not evaluate expression';
-      _steps.add(MathStep('Make sure the expression is valid', 'Tip', StepType.note));
+      _steps.add(
+          MathStep('Make sure the expression is valid', 'Tip', StepType.note));
     }
   }
 
   double _calculate(String expression) {
     expression = expression.replaceAll(' ', '');
-    
+
     // Handle empty expression
     if (expression.isEmpty) return 0;
 
@@ -1305,7 +1454,8 @@ class _PhotomathScreenState extends State<PhotomathScreen>
       var match = parenPattern.firstMatch(expression);
       if (match != null) {
         double innerResult = _calculate(match.group(1)!);
-        expression = expression.replaceFirst(match.group(0)!, innerResult.toString());
+        expression =
+            expression.replaceFirst(match.group(0)!, innerResult.toString());
       } else {
         break;
       }
@@ -1317,23 +1467,23 @@ class _PhotomathScreenState extends State<PhotomathScreen>
       if (lastPow > 0 && lastPow < expression.length - 1) {
         String left = expression.substring(0, lastPow);
         String right = expression.substring(lastPow + 1);
-        
+
         // Find the base (last number before ^)
         RegExp basePattern = RegExp(r'(\d+\.?\d*)$');
         var baseMatch = basePattern.firstMatch(left);
         if (baseMatch != null) {
           double base = double.parse(baseMatch.group(1)!);
-          
+
           // Find the exponent (first number/expression after ^)
           RegExp expPattern = RegExp(r'^(\d+\.?\d*)');
           var expMatch = expPattern.firstMatch(right);
           if (expMatch != null) {
             double exp = double.parse(expMatch.group(1)!);
             double result = math.pow(base, exp).toDouble();
-            
-            String newExpr = left.substring(0, baseMatch.start) + 
-                           result.toString() + 
-                           right.substring(expMatch.end);
+
+            String newExpr = left.substring(0, baseMatch.start) +
+                result.toString() +
+                right.substring(expMatch.end);
             return _calculate(newExpr);
           }
         }
@@ -1343,13 +1493,14 @@ class _PhotomathScreenState extends State<PhotomathScreen>
     // Parse addition and subtraction (lowest precedence)
     List<double> numbers = [];
     List<String> operators = [];
-    
+
     String currentNum = '';
     for (int i = 0; i < expression.length; i++) {
       String char = expression[i];
-      
-      if ((char == '+' || char == '-') && i > 0 && 
-          !RegExp(r'[+\-*/^]').hasMatch(expression[i-1])) {
+
+      if ((char == '+' || char == '-') &&
+          i > 0 &&
+          !RegExp(r'[+\-*/^]').hasMatch(expression[i - 1])) {
         if (currentNum.isNotEmpty) {
           numbers.add(_evaluateMulDiv(currentNum));
           currentNum = '';
@@ -1383,7 +1534,7 @@ class _PhotomathScreenState extends State<PhotomathScreen>
 
   double _evaluateMulDiv(String expression) {
     if (expression.isEmpty) return 0;
-    
+
     // Handle leading negative
     bool negative = false;
     if (expression.startsWith('-')) {
@@ -1395,7 +1546,7 @@ class _PhotomathScreenState extends State<PhotomathScreen>
 
     List<double> numbers = [];
     List<String> operators = [];
-    
+
     String currentNum = '';
     for (int i = 0; i < expression.length; i++) {
       String char = expression[i];
@@ -1487,7 +1638,9 @@ class _PhotomathScreenState extends State<PhotomathScreen>
 
   // Helper to format steps as text for clipboard
   String _stepsToString() {
-    return _steps.map((step) => '${step.explanation}: ${step.expression}').join('\n');
+    return _steps
+        .map((step) => '${step.explanation}: ${step.expression}')
+        .join('\n');
   }
 
   String _formatNumber(double n) {
@@ -1513,7 +1666,8 @@ class _PhotomathScreenState extends State<PhotomathScreen>
           break;
         case '⌫':
           if (_calculatorInput.isNotEmpty) {
-            _calculatorInput = _calculatorInput.substring(0, _calculatorInput.length - 1);
+            _calculatorInput =
+                _calculatorInput.substring(0, _calculatorInput.length - 1);
           }
           break;
         case '=':
@@ -1571,7 +1725,8 @@ class _PhotomathScreenState extends State<PhotomathScreen>
                   _isResultsExpanded = !_isResultsExpanded;
                 });
               },
-              tooltip: _isResultsExpanded ? 'Collapse Results' : 'Expand Results',
+              tooltip:
+                  _isResultsExpanded ? 'Collapse Results' : 'Expand Results',
             ),
           IconButton(
             icon: Icon(
@@ -1583,7 +1738,8 @@ class _PhotomathScreenState extends State<PhotomathScreen>
                 _showCalculator = !_showCalculator;
               });
             },
-            tooltip: _showCalculator ? 'Switch to Camera' : 'Switch to Calculator',
+            tooltip:
+                _showCalculator ? 'Switch to Camera' : 'Switch to Calculator',
           ),
         ],
       ),
@@ -1592,8 +1748,9 @@ class _PhotomathScreenState extends State<PhotomathScreen>
         child: Column(
           children: [
             // Spacer for AppBar
-            SizedBox(height: MediaQuery.of(context).padding.top + kToolbarHeight),
-            
+            SizedBox(
+                height: MediaQuery.of(context).padding.top + kToolbarHeight),
+
             // Camera or Calculator view - takes more space when results collapsed
             Expanded(
               flex: _isResultsExpanded ? 3 : 5,
@@ -1698,7 +1855,8 @@ class _PhotomathScreenState extends State<PhotomathScreen>
       children: [
         // Camera preview - full width
         ClipRRect(
-          borderRadius: const BorderRadius.vertical(bottom: Radius.circular(20)),
+          borderRadius:
+              const BorderRadius.vertical(bottom: Radius.circular(20)),
           child: SizedBox(
             width: double.infinity,
             height: double.infinity,
@@ -1717,7 +1875,8 @@ class _PhotomathScreenState extends State<PhotomathScreen>
         Positioned.fill(
           child: CustomPaint(
             painter: _CrosshairOverlayPainter(
-              crosshairWidth: MediaQuery.of(context).size.width * _crosshairWidth,
+              crosshairWidth:
+                  MediaQuery.of(context).size.width * _crosshairWidth,
               crosshairHeight: _crosshairHeight,
             ),
           ),
@@ -1728,7 +1887,8 @@ class _PhotomathScreenState extends State<PhotomathScreen>
           child: GestureDetector(
             onVerticalDragUpdate: (details) {
               setState(() {
-                _crosshairHeight = (_crosshairHeight + details.delta.dy).clamp(60.0, 200.0);
+                _crosshairHeight =
+                    (_crosshairHeight + details.delta.dy).clamp(60.0, 200.0);
               });
             },
             child: Container(
@@ -1741,15 +1901,27 @@ class _PhotomathScreenState extends State<PhotomathScreen>
               child: Stack(
                 children: [
                   // Corner markers
-                  Positioned(top: 0, left: 0, child: _buildCornerMarker(primaryColor)),
-                  Positioned(top: 0, right: 0, child: _buildCornerMarker(primaryColor, flipX: true)),
-                  Positioned(bottom: 0, left: 0, child: _buildCornerMarker(primaryColor, flipY: true)),
-                  Positioned(bottom: 0, right: 0, child: _buildCornerMarker(primaryColor, flipX: true, flipY: true)),
-                  
+                  Positioned(
+                      top: 0, left: 0, child: _buildCornerMarker(primaryColor)),
+                  Positioned(
+                      top: 0,
+                      right: 0,
+                      child: _buildCornerMarker(primaryColor, flipX: true)),
+                  Positioned(
+                      bottom: 0,
+                      left: 0,
+                      child: _buildCornerMarker(primaryColor, flipY: true)),
+                  Positioned(
+                      bottom: 0,
+                      right: 0,
+                      child: _buildCornerMarker(primaryColor,
+                          flipX: true, flipY: true)),
+
                   // Hint text
                   Center(
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 6),
                       decoration: BoxDecoration(
                         color: Colors.black45,
                         borderRadius: BorderRadius.circular(8),
@@ -1764,7 +1936,7 @@ class _PhotomathScreenState extends State<PhotomathScreen>
                       ),
                     ),
                   ),
-                  
+
                   // Resize hint at bottom
                   Positioned(
                     bottom: 4,
@@ -1851,7 +2023,8 @@ class _PhotomathScreenState extends State<PhotomathScreen>
   }
 
   /// Builds a corner marker for the crosshair
-  Widget _buildCornerMarker(Color color, {bool flipX = false, bool flipY = false}) {
+  Widget _buildCornerMarker(Color color,
+      {bool flipX = false, bool flipY = false}) {
     return Transform(
       alignment: Alignment.center,
       transform: Matrix4.identity()
@@ -1883,7 +2056,7 @@ class _PhotomathScreenState extends State<PhotomathScreen>
               borderRadius: BorderRadius.circular(12),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.1),
+                  color: Colors.black.withAlpha(26),
                   blurRadius: 5,
                 ),
               ],
@@ -1937,7 +2110,7 @@ class _PhotomathScreenState extends State<PhotomathScreen>
               ],
             ),
           ),
-          
+
           // Keypad
           Expanded(
             child: GridView.count(
@@ -1966,7 +2139,9 @@ class _PhotomathScreenState extends State<PhotomathScreen>
                 _buildKey('2'),
                 _buildKey('3'),
                 _buildKey('+'),
-                _buildKey('Ans', onTap: () => _onCalculatorKey(_lastAnswer.isNotEmpty ? _lastAnswer : '0')),
+                _buildKey('Ans',
+                    onTap: () => _onCalculatorKey(
+                        _lastAnswer.isNotEmpty ? _lastAnswer : '0')),
                 _buildKey('0'),
                 _buildKey('.'),
                 _buildKey('x'),
@@ -2024,28 +2199,39 @@ class _PhotomathScreenState extends State<PhotomathScreen>
   Widget _buildScientificKey(String label) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final primaryColor = isDark ? AppColors.salmonDark : AppColors.salmon;
-    
+
     // Map display labels to actual function inputs
     String getInputValue() {
       switch (label) {
-        case 'sin': return 'sin(';
-        case 'cos': return 'cos(';
-        case 'tan': return 'tan(';
-        case 'log': return 'log(';
-        case 'ln': return 'ln(';
-        case '√': return 'sqrt(';
-        case 'π': return '3.14159';
-        case 'e': return '2.71828';
-        case 'abs': return 'abs(';
-        case '!': return '!';
-        default: return label;
+        case 'sin':
+          return 'sin(';
+        case 'cos':
+          return 'cos(';
+        case 'tan':
+          return 'tan(';
+        case 'log':
+          return 'log(';
+        case 'ln':
+          return 'ln(';
+        case '√':
+          return 'sqrt(';
+        case 'π':
+          return '3.14159';
+        case 'e':
+          return '2.71828';
+        case 'abs':
+          return 'abs(';
+        case '!':
+          return '!';
+        default:
+          return label;
       }
     }
-    
+
     return Container(
       margin: const EdgeInsets.only(right: 6),
       child: Material(
-        color: primaryColor.withOpacity(0.15),
+        color: primaryColor.withAlpha(38),
         borderRadius: BorderRadius.circular(8),
         child: InkWell(
           onTap: () => _onCalculatorKey(getInputValue()),
@@ -2069,7 +2255,7 @@ class _PhotomathScreenState extends State<PhotomathScreen>
   /// Toggle sign of the current input (positive/negative)
   void _toggleSign() {
     if (_calculatorInput.isEmpty) return;
-    
+
     setState(() {
       if (_calculatorInput.startsWith('-')) {
         _calculatorInput = _calculatorInput.substring(1);
@@ -2091,7 +2277,7 @@ class _PhotomathScreenState extends State<PhotomathScreen>
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.1),
+            color: Colors.black.withAlpha(26),
             blurRadius: 10,
             offset: const Offset(0, -5),
           ),
@@ -2144,7 +2330,7 @@ class _PhotomathScreenState extends State<PhotomathScreen>
                       width: double.infinity,
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: secondaryColor.withOpacity(0.2),
+                        color: secondaryColor.withAlpha(51),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(color: secondaryColor),
                       ),
@@ -2176,7 +2362,7 @@ class _PhotomathScreenState extends State<PhotomathScreen>
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
-                          colors: [primaryColor, primaryColor.withOpacity(0.8)],
+                          colors: [primaryColor, primaryColor.withAlpha(204)],
                         ),
                         borderRadius: BorderRadius.circular(12),
                       ),
@@ -2213,7 +2399,8 @@ class _PhotomathScreenState extends State<PhotomathScreen>
                               width: 24,
                               height: 24,
                               decoration: BoxDecoration(
-                                color: _getStepColor(entry.value.type, primaryColor),
+                                color: _getStepColor(
+                                    entry.value.type, primaryColor),
                                 shape: BoxShape.circle,
                               ),
                               child: Center(
@@ -2245,10 +2432,15 @@ class _PhotomathScreenState extends State<PhotomathScreen>
                                     entry.value.expression,
                                     style: TextStyle(
                                       fontSize: 15,
-                                      fontWeight: entry.value.type == StepType.result ? FontWeight.bold : FontWeight.normal,
+                                      fontWeight:
+                                          entry.value.type == StepType.result
+                                              ? FontWeight.bold
+                                              : FontWeight.normal,
                                       color: entry.value.type == StepType.result
                                           ? primaryColor
-                                          : (isDark ? Colors.white : Colors.black87),
+                                          : (isDark
+                                              ? Colors.white
+                                              : Colors.black87),
                                     ),
                                   ),
                                 ],
@@ -2267,7 +2459,9 @@ class _PhotomathScreenState extends State<PhotomathScreen>
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Icon(
-                            _showCalculator ? Icons.calculate : Icons.camera_alt,
+                            _showCalculator
+                                ? Icons.calculate
+                                : Icons.camera_alt,
                             size: 64,
                             color: Colors.grey[400],
                           ),
@@ -2286,7 +2480,8 @@ class _PhotomathScreenState extends State<PhotomathScreen>
                           Container(
                             padding: const EdgeInsets.all(16),
                             decoration: BoxDecoration(
-                              color: isDark ? Colors.grey[800] : Colors.grey[100],
+                              color:
+                                  isDark ? Colors.grey[800] : Colors.grey[100],
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Column(
@@ -2296,7 +2491,8 @@ class _PhotomathScreenState extends State<PhotomathScreen>
                                   style: TextStyle(
                                     fontSize: 14,
                                     fontWeight: FontWeight.bold,
-                                    color: isDark ? Colors.white : Colors.black87,
+                                    color:
+                                        isDark ? Colors.white : Colors.black87,
                                   ),
                                 ),
                                 const SizedBox(height: 8),
@@ -2331,7 +2527,7 @@ class _PhotomathScreenState extends State<PhotomathScreen>
           // Compact action buttons just above navbar
           if (_solution.isNotEmpty)
             Padding(
-              padding: EdgeInsets.only(
+              padding: const EdgeInsets.only(
                 left: 16,
                 right: 16,
                 top: 8,
@@ -2344,16 +2540,20 @@ class _PhotomathScreenState extends State<PhotomathScreen>
                       height: 40,
                       child: OutlinedButton.icon(
                         onPressed: () {
-                          Clipboard.setData(ClipboardData(text: '$_recognizedText\n$_solution\n\nSteps:\n${_stepsToString()}'));
+                          Clipboard.setData(ClipboardData(
+                              text:
+                                  '$_recognizedText\n$_solution\n\nSteps:\n${_stepsToString()}'));
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              content: const Text('Solution copied to clipboard!'),
+                              content:
+                                  const Text('Solution copied to clipboard!'),
                               backgroundColor: primaryColor,
                             ),
                           );
                         },
                         icon: const Icon(Icons.copy, size: 18),
-                        label: const Text('Copy', style: TextStyle(fontSize: 13)),
+                        label:
+                            const Text('Copy', style: TextStyle(fontSize: 13)),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: primaryColor,
                           side: BorderSide(color: primaryColor),
@@ -2376,7 +2576,8 @@ class _PhotomathScreenState extends State<PhotomathScreen>
                           });
                         },
                         icon: const Icon(Icons.refresh, size: 18),
-                        label: const Text('New', style: TextStyle(fontSize: 13)),
+                        label:
+                            const Text('New', style: TextStyle(fontSize: 13)),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: primaryColor,
                           foregroundColor: Colors.white,
@@ -2407,7 +2608,7 @@ class _CrosshairOverlayPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = Colors.black.withOpacity(0.5)
+      ..color = Colors.black.withAlpha(128)
       ..style = PaintingStyle.fill;
 
     // Calculate crosshair rectangle position (centered)
@@ -2421,12 +2622,12 @@ class _CrosshairOverlayPainter extends CustomPainter {
     );
 
     // Create path for the entire canvas
-    final path = Path()
-      ..addRect(Rect.fromLTWH(0, 0, size.width, size.height));
+    final path = Path()..addRect(Rect.fromLTWH(0, 0, size.width, size.height));
 
     // Subtract the crosshair area to create a hole
     final holePath = Path()
-      ..addRRect(RRect.fromRectAndRadius(crosshairRect, const Radius.circular(8)));
+      ..addRRect(
+          RRect.fromRectAndRadius(crosshairRect, const Radius.circular(8)));
 
     // Combine paths to create overlay with hole
     final combinedPath = Path.combine(PathOperation.difference, path, holePath);
@@ -2435,7 +2636,7 @@ class _CrosshairOverlayPainter extends CustomPainter {
 
     // Draw border around the crosshair hole
     final borderPaint = Paint()
-      ..color = Colors.white.withOpacity(0.8)
+      ..color = Colors.white.withAlpha(204)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2;
 

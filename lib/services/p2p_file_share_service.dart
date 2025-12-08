@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 import 'package:network_info_plus/network_info_plus.dart';
@@ -81,8 +80,8 @@ class P2PFileShareService {
             fileLength.toString(),
           );
           request.response.headers.set(
-          "Content-Disposition",
-          'attachment; filename="${p.basename(_currentFile!.path)}"',
+            "Content-Disposition",
+            'attachment; filename="${p.basename(_currentFile!.path)}"',
           );
 
           final stream = _currentFile!.openRead();
@@ -95,7 +94,7 @@ class P2PFileShareService {
       } catch (_) {
         try {
           await request.response.close();
-        } catch (_) {}  
+        } catch (_) {}
       }
     });
 
@@ -119,6 +118,16 @@ class P2PFileShareService {
       fileName: p.basename(file.path),
       fileSize: size,
     );
+  }
+
+  /// Start hosting a file from its path.
+  /// Convenience method that creates a File from path.
+  static Future<P2PHostInfo> startHostingPath(String filePath) async {
+    final file = File(filePath);
+    if (!await file.exists()) {
+      throw "File not found: $filePath";
+    }
+    return startHosting(file);
   }
 
   /// Stop hosting file, if any.
@@ -148,7 +157,8 @@ class P2PFileShareService {
     }
 
     final docsDir = await getApplicationDocumentsDirectory();
-    final cleanName = suggestedName.isNotEmpty ? suggestedName : "imported_file";
+    final cleanName =
+        suggestedName.isNotEmpty ? suggestedName : "imported_file";
     final filePath = p.join(
       docsDir.path,
       "p2p_${DateTime.now().millisecondsSinceEpoch}_$cleanName",

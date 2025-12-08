@@ -1,7 +1,6 @@
 import 'dart:convert';
-import 'dart:io';
-import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -84,11 +83,37 @@ class _NoteShareQRState extends State<NoteShareQR> {
 
   // ---------------- NORMAL TEXT / AI NOTES (NDQR1) ----------------
 
+  // QR codes work best with less data - aim for version 10-15 for easy scanning
+  // Version 10 with L error correction: ~271 alphanumeric chars
+  // We'll target around 500 chars max for reliable scanning
+  static const int _maxQrDataLength = 600;
+  static const int _maxNoteLength = 300; // Keep notes short for scannable QR
+
+  bool _isTruncated = false;
+
   Future<void> _prepareTextQr() async {
-    final payload = _buildTextPayload();
-    final compressed = _compressOnce(payload);
-    final encoded = base64Encode(compressed);
-    final qr = "NDQR1|$encoded";
+    String noteContent = widget.note;
+
+    // Check content length upfront and truncate if needed
+    if (noteContent.length > _maxNoteLength) {
+      noteContent = "${noteContent.substring(0, _maxNoteLength)}...[truncated]";
+      _isTruncated = true;
+    }
+
+    // Use a simpler, more compact format for the QR
+    var qr = _buildCompactQr(noteContent);
+
+    // If still too long, truncate more aggressively
+    int attempts = 0;
+    while (qr.length > _maxQrDataLength &&
+        noteContent.length > 100 &&
+        attempts < 10) {
+      attempts++;
+      noteContent =
+          "${noteContent.substring(0, (noteContent.length * 0.5).toInt())}...";
+      _isTruncated = true;
+      qr = _buildCompactQr(noteContent);
+    }
 
     setState(() {
       _qrData = qr;
@@ -96,44 +121,34 @@ class _NoteShareQRState extends State<NoteShareQR> {
     });
   }
 
-  String _buildTextPayload() {
-    if (_payload != null && _payload!["v"] != null) {
-      // Already structured payload
-      return jsonEncode(_payload);
-    }
-
-    final map = {
-      "v": 1,
-      "type": "text",
-      "title": "QR Shared Note",
-      "timestamp": DateTime.now().toIso8601String(),
-      "content": widget.note,
-      "meta": {"detailedness": widget.detailedness},
-    };
-    return jsonEncode(map);
-  }
-
-  Uint8List _compressOnce(String text) {
-    final raw = utf8.encode(text);
-    final compressed = zlib.encode(raw);
-    return Uint8List.fromList(compressed);
+  /// Build a compact QR string without base64 encoding for easier scanning
+  String _buildCompactQr(String content) {
+    // Use a simple format: NDQR2|title|content
+    // This avoids base64 bloat and is more scannable
+    final title = "Shared Note";
+    final cleanContent = content
+        .replaceAll('|', ' ') // Escape delimiter
+        .replaceAll('\n', ' ') // Single line for QR
+        .replaceAll(RegExp(r'\s+'), ' ') // Collapse whitespace
+        .trim();
+    return "NDQR2|$title|$cleanContent";
   }
 
   // ---------------- LARGE FILE SHARE (P2P, NDP2P1) ----------------
 
   Future<void> _prepareFileQr() async {
+    // File sharing is not supported on web
+    if (kIsWeb) {
+      throw "File sharing via QR is not supported on web. Please use a mobile device.";
+    }
+
     final path = _filePath;
     if (path == null || path.isEmpty) {
       throw "Missing file path for file sharing.";
     }
 
-    final file = File(path);
-    if (!await file.exists()) {
-      throw "File not found on device.";
-    }
-
-    final hostInfo = await P2PFileShareService.startHosting(file);
-
+    // Use the P2P service to start hosting
+    final hostInfo = await P2PFileShareService.startHostingPath(path);
     final handshake = hostInfo.toJson();
     handshake["title"] = _fileTitle ?? hostInfo.fileName;
     handshake["fileType"] = _fileType ?? "pdf";
@@ -154,9 +169,11 @@ class _NoteShareQRState extends State<NoteShareQR> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    
+
     return Container(
-      color: isDark ? AppColors.backgroundDark : const Color(0xFFFFDAD0), // pastel salmon
+      color: isDark
+          ? AppColors.backgroundDark
+          : const Color(0xFFFFDAD0), // pastel salmon
       child: Scaffold(
         backgroundColor: Colors.transparent,
         appBar: AppBar(
@@ -214,6 +231,35 @@ class _NoteShareQRState extends State<NoteShareQR> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
+        if (_isTruncated)
+          Container(
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            decoration: BoxDecoration(
+              color: Colors.orange.withOpacity(0.2),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: Colors.orange),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.warning_amber_rounded,
+                    color: Colors.orange, size: 20),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    "Note truncated for QR (too large)",
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: isDark
+                          ? Colors.orange.shade200
+                          : Colors.orange.shade800,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         Card(
           elevation: 12,
           shadowColor: isDark ? Colors.black45 : Colors.black26,
@@ -232,10 +278,12 @@ class _NoteShareQRState extends State<NoteShareQR> {
         const SizedBox(height: 20),
         if (!_isFileShare)
           Text(
-            "Scan this QR using the Scan QR tab to import this note.",
+            _isTruncated
+                ? "Note was truncated to fit QR code.\nScan to import the preview."
+                : "Scan this QR using the Scan QR tab to import this note.",
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 14, 
+              fontSize: 14,
               color: isDark ? AppColors.textLightDark : Colors.black87,
             ),
           )
@@ -257,7 +305,7 @@ class _NoteShareQRState extends State<NoteShareQR> {
             "3. Scan this QR to receive the file.",
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 13, 
+              fontSize: 13,
               color: isDark ? AppColors.textLightDark : Colors.black87,
             ),
           ),

@@ -1,14 +1,14 @@
 import 'dart:convert';
-import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
-import 'screens/ebook_screen.dart';
 
-import 'screens/login_screen.dart';
+import 'core/app_initializer.dart';
+import 'core/services/firebase_auth_service.dart';
+import 'screens/login_screen_new.dart';
 import 'screens/home_screen_wrapper.dart';
 
 /// ---------------------------------------------------------------------------
@@ -29,7 +29,7 @@ class AppColors {
   static const Color mauve = Color(0xFFE0B0D5); // pastel mauve
   static const Color teal = Color(0xFF5F9EA0); // dark teal green pastel
   static const Color cardLight = Color(0xFFFFFFFF); // white card for light mode
-  
+
   // Dark Mode Colors
   static const Color backgroundDark = Color(0xFF1A1A2E); // deep navy dark
   static const Color cardDark = Color(0xFF252542); // dark card
@@ -37,7 +37,8 @@ class AppColors {
   static const Color mintDark = Color(0xFF7EC8A3); // muted mint for dark
   static const Color mauveDark = Color(0xFFC89EB8); // muted mauve for dark
   static const Color textDarkMode = Color(0xFFF5F5F5); // light text for dark
-  static const Color textLightDark = Color(0xFFB0B0B0); // secondary text for dark
+  static const Color textLightDark =
+      Color(0xFFB0B0B0); // secondary text for dark
 }
 
 class AppTextStyles {
@@ -78,7 +79,7 @@ class AppTheme {
       colorScheme: colorScheme,
       scaffoldBackgroundColor: Colors.transparent,
       appBarTheme: AppBarTheme(
-        backgroundColor: Colors.white.withOpacity(0.10),
+        backgroundColor: Colors.white.withAlpha(25), // ~0.10 opacity
         elevation: 0,
         centerTitle: true,
         titleTextStyle: AppTextStyles.wordmark,
@@ -97,7 +98,7 @@ class AppTheme {
           borderSide: const BorderSide(color: AppColors.primary, width: 2),
         ),
         filled: true,
-        fillColor: Colors.white.withOpacity(0.25),
+        fillColor: Colors.white.withAlpha(64), // ~0.25 opacity
         hintStyle: AppTextStyles.hint.copyWith(color: Colors.white70),
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
@@ -115,7 +116,7 @@ class AppTheme {
             fontSize: 17,
             fontWeight: FontWeight.w600,
           ),
-          shadowColor: AppColors.salmon.withOpacity(0.4),
+          shadowColor: AppColors.salmon.withAlpha(102), // ~0.4 opacity
         ),
       ),
       textTheme: TextTheme(
@@ -136,29 +137,35 @@ class AppTheme {
       colorScheme: colorScheme,
       scaffoldBackgroundColor: Colors.transparent,
       appBarTheme: AppBarTheme(
-        backgroundColor: AppColors.cardDark.withOpacity(0.85),
+        backgroundColor: AppColors.cardDark.withAlpha(217), // ~0.85 opacity
         elevation: 0,
         centerTitle: true,
-        titleTextStyle: AppTextStyles.wordmark.copyWith(color: AppColors.textDarkMode),
+        titleTextStyle:
+            AppTextStyles.wordmark.copyWith(color: AppColors.textDarkMode),
       ),
       inputDecorationTheme: InputDecorationTheme(
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(28),
-          borderSide: BorderSide(color: AppColors.textLightDark.withOpacity(0.3), width: 1.0),
+          borderSide: BorderSide(
+              color: AppColors.textLightDark.withAlpha(77),
+              width: 1.0), // ~0.3 opacity
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(28),
-          borderSide: BorderSide(color: AppColors.textLightDark.withOpacity(0.3), width: 1.0),
+          borderSide: BorderSide(
+              color: AppColors.textLightDark.withAlpha(77),
+              width: 1.0), // ~0.3 opacity
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(28),
           borderSide: const BorderSide(color: AppColors.salmonDark, width: 2),
         ),
         filled: true,
-        fillColor: AppColors.cardDark.withOpacity(0.6),
+        fillColor: AppColors.cardDark.withAlpha(153), // ~0.6 opacity
         hintStyle: AppTextStyles.hint.copyWith(color: AppColors.textLightDark),
-        labelStyle: TextStyle(color: AppColors.textLightDark),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+        labelStyle: const TextStyle(color: AppColors.textLightDark),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
@@ -173,11 +180,12 @@ class AppTheme {
             fontSize: 17,
             fontWeight: FontWeight.w600,
           ),
-          shadowColor: AppColors.salmonDark.withOpacity(0.4),
+          shadowColor: AppColors.salmonDark.withAlpha(102), // ~0.4 opacity
         ),
       ),
       textTheme: TextTheme(
-        headlineSmall: AppTextStyles.headline.copyWith(color: AppColors.textDarkMode),
+        headlineSmall:
+            AppTextStyles.headline.copyWith(color: AppColors.textDarkMode),
         bodyMedium: AppTextStyles.body.copyWith(color: AppColors.textDarkMode),
       ),
     );
@@ -211,7 +219,7 @@ class GradientBackground extends StatelessWidget {
 
 class _RotatingAshokaChakra extends StatefulWidget {
   final bool isDark;
-  const _RotatingAshokaChakra({Key? key, this.isDark = false}) : super(key: key);
+  const _RotatingAshokaChakra({this.isDark = false});
 
   @override
   State<_RotatingAshokaChakra> createState() => _RotatingAshokaChakraState();
@@ -219,7 +227,7 @@ class _RotatingAshokaChakra extends StatefulWidget {
 
 class _RotatingAshokaChakraState extends State<_RotatingAshokaChakra>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
+  AnimationController? _controller;
 
   @override
   void initState() {
@@ -233,46 +241,73 @@ class _RotatingAshokaChakraState extends State<_RotatingAshokaChakra>
 
   @override
   void dispose() {
-    _controller.dispose();
+    _controller?.dispose();
+    _controller = null;
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    if (_controller == null) {
+      return const SizedBox.shrink();
+    }
+
     // Get screen size to make chakra cover 1/4 of screen (top-left quadrant)
-    final screenSize = MediaQuery.of(context).size;
-    final chakraSize = screenSize.width * 0.9; // Big enough to cover quarter of screen
-    
+    final screenSize = MediaQuery.sizeOf(context);
+    final chakraSize =
+        screenSize.width * 0.9; // Big enough to cover quarter of screen
+
     // Position so center is at top-left corner, chakra appears ABOVE app bar
     return IgnorePointer(
       child: Align(
         alignment: Alignment.topLeft,
         child: Transform.translate(
-          offset: Offset(-chakraSize * 0.35, -chakraSize * 0.35), // Show about 1/4 of chakra
+          offset: Offset(-chakraSize * 0.35,
+              -chakraSize * 0.35), // Show about 1/4 of chakra
           child: Opacity(
             opacity: widget.isDark ? 0.25 : 0.22,
             child: SizedBox(
               width: chakraSize,
               height: chakraSize,
               child: RotationTransition(
-                turns: _controller,
+                turns: _controller!,
                 // Only apply color filter in dark mode to invert, light mode uses original image
-                child: widget.isDark 
+                child: widget.isDark
                     ? ColorFiltered(
                         colorFilter: const ColorFilter.matrix(<double>[
-                          -1,  0,  0, 0, 255,
-                           0, -1,  0, 0, 255,
-                           0,  0, -1, 0, 255,
-                           0,  0,  0, 1,   0,
+                          -1,
+                          0,
+                          0,
+                          0,
+                          255,
+                          0,
+                          -1,
+                          0,
+                          0,
+                          255,
+                          0,
+                          0,
+                          -1,
+                          0,
+                          255,
+                          0,
+                          0,
+                          0,
+                          1,
+                          0,
                         ]),
                         child: Image.asset(
                           'assets/ashoka_chakra.png',
                           fit: BoxFit.contain,
+                          errorBuilder: (context, error, stackTrace) =>
+                              const SizedBox.shrink(),
                         ),
                       )
                     : Image.asset(
                         'assets/ashoka_chakra.png',
                         fit: BoxFit.contain,
+                        errorBuilder: (context, error, stackTrace) =>
+                            const SizedBox.shrink(),
                       ),
               ),
             ),
@@ -295,14 +330,17 @@ class AppLanguageScope extends InheritedWidget {
     super.key,
     required this.langCode,
     required this.setLanguage,
-    required Widget child,
-  }) : super(child: child);
+    required super.child,
+  });
+
+  static AppLanguageScope? maybeOf(BuildContext context) {
+    return context.dependOnInheritedWidgetOfExactType<AppLanguageScope>();
+  }
 
   static AppLanguageScope of(BuildContext context) {
-    final scope =
-        context.dependOnInheritedWidgetOfExactType<AppLanguageScope>();
-    assert(scope != null,
-        'No AppLanguageScope found above in the widget tree.');
+    final scope = maybeOf(context);
+    assert(
+        scope != null, 'No AppLanguageScope found above in the widget tree.');
     return scope!;
   }
 
@@ -324,11 +362,15 @@ class AppThemeScope extends InheritedWidget {
     super.key,
     required this.isDarkMode,
     required this.setDarkMode,
-    required Widget child,
-  }) : super(child: child);
+    required super.child,
+  });
+
+  static AppThemeScope? maybeOf(BuildContext context) {
+    return context.dependOnInheritedWidgetOfExactType<AppThemeScope>();
+  }
 
   static AppThemeScope of(BuildContext context) {
-    final scope = context.dependOnInheritedWidgetOfExactType<AppThemeScope>();
+    final scope = maybeOf(context);
     assert(scope != null, 'No AppThemeScope found above in the widget tree.');
     return scope!;
   }
@@ -410,7 +452,7 @@ class AppLocalizations {
       'login.guest': 'ਗੈਸਟ ਵਜੋਂ ਜਾਰੀ ਰੱਖੋ',
       'login.language': 'ਭਾਸ਼ਾ',
       'login.error.empty': 'ਕਿਰਪਾ ਕਰਕੇ ਈਮੇਲ ਅਤੇ ਪਾਸਵਰਡ ਦੋਵੇਂ ਭਰੋ।',
-      'home.subtitle': 'ਅੱਜ ਕੀ ਪੜ੍ਹਣਾ ਚਾਹੁੰਦੇ ਹੋ?',
+      'home.subtitle': 'ਅੱਜ ਕੀ ਪੜ੍ਹਨਾ ਚਾਹੁੰਦੇ ਹੋ?',
       'home.chip.quick': 'ਤੁਰੰਤ ਟੂਲ',
       'home.chip.multi': 'ਬਹੁ-ਭਾਸ਼ੀ',
       'home.card.notes': 'ਨੋਟ ਬਣਾਓ',
@@ -447,8 +489,7 @@ String t(BuildContext context, String key) {
 /// ---------------------------------------------------------------------------
 
 String backendUrl = dotenv.env['BACKEND_URL'] ?? "http://127.0.0.1:8000";
-String notesApiUrl =
-    dotenv.env['NOTES_API_URL'] ?? "$backendUrl/generate-note";
+String notesApiUrl = dotenv.env['NOTES_API_URL'] ?? "$backendUrl/generate-note";
 
 /// ---------------------------------------------------------------------------
 ///  🏁 main()
@@ -456,9 +497,19 @@ String notesApiUrl =
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Initialize Firebase and all core services
+  final initResult = await AppInitializer.initialize();
+
+  if (!initResult.isSuccess) {
+    // Run app with limited functionality
+    debugPrint('App initialization failed: ${initResult.errorMessage}');
+  }
+
+  // Load environment variables
   await dotenv.load(fileName: ".env").catchError((_) {});
 
-  // optional: try ping
+  // Optional: try ping backend
   try {
     final resp = await http
         .get(Uri.parse("$backendUrl/ping"))
@@ -497,30 +548,51 @@ class _MyAppState extends State<MyApp> {
   }
 
   Future<void> _loadPreferences() async {
-    final prefs = await SharedPreferences.getInstance();
-    final code = prefs.getString('language_code') ?? 'en';
-    final darkMode = prefs.getBool('dark_mode') ?? false;
-    setState(() {
-      _langCode = code;
-      _isDarkMode = darkMode;
-      _loadedLang = true;
-    });
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final code = prefs.getString('language_code') ?? 'en';
+      final darkMode = prefs.getBool('dark_mode') ?? false;
+      if (!mounted) return;
+      setState(() {
+        _langCode = code;
+        _isDarkMode = darkMode;
+        _loadedLang = true;
+      });
+    } catch (e) {
+      // Fallback to defaults if preferences fail to load
+      if (!mounted) return;
+      setState(() {
+        _langCode = 'en';
+        _isDarkMode = false;
+        _loadedLang = true;
+      });
+    }
   }
 
   Future<void> _setLanguage(String code) async {
     setState(() {
       _langCode = code;
     });
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('language_code', code);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('language_code', code);
+    } catch (e) {
+      // Silently fail - UI already updated
+      debugPrint('Failed to save language preference: $e');
+    }
   }
 
   Future<void> _setDarkMode(bool value) async {
     setState(() {
       _isDarkMode = value;
     });
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('dark_mode', value);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('dark_mode', value);
+    } catch (e) {
+      // Silently fail - UI already updated
+      debugPrint('Failed to save dark mode preference: $e');
+    }
   }
 
   @override
@@ -566,25 +638,54 @@ class SplashOrHome extends StatefulWidget {
 
 class _SplashOrHomeState extends State<SplashOrHome> {
   bool _loading = true;
-  bool _guest = false;
-  bool _loggedIn = false;
+  bool _isAuthenticated = false;
 
   @override
   void initState() {
     super.initState();
-    _checkPrefs();
+    _checkAuthState();
   }
 
-  Future<void> _checkPrefs() async {
-    final prefs = await SharedPreferences.getInstance();
-    final token = prefs.getString('token');
-    final guest = prefs.getBool('guest') ?? false;
+  Future<void> _checkAuthState() async {
+    try {
+      final authService = FirebaseAuthService.instance;
 
-    setState(() {
-      _loggedIn = token != null;
-      _guest = guest;
-      _loading = false;
-    });
+      // Give Firebase a moment to restore auth state
+      await Future.delayed(const Duration(milliseconds: 500));
+
+      if (!mounted) return;
+
+      final isAuthenticated =
+          authService.authState == AuthState.authenticated ||
+              authService.currentUser != null;
+
+      // Fallback: check SharedPreferences for guest or token
+      if (!isAuthenticated) {
+        final prefs = await SharedPreferences.getInstance();
+        final token = prefs.getString('token');
+        final guest = prefs.getBool('guest') ?? false;
+
+        if (!mounted) return;
+        setState(() {
+          _isAuthenticated = (token != null && token.isNotEmpty) || guest;
+          _loading = false;
+        });
+        return;
+      }
+
+      setState(() {
+        _isAuthenticated = isAuthenticated;
+        _loading = false;
+      });
+    } catch (e) {
+      debugPrint('Auth check error: $e');
+      // On error, show login screen
+      if (!mounted) return;
+      setState(() {
+        _isAuthenticated = false;
+        _loading = false;
+      });
+    }
   }
 
   @override
@@ -595,7 +696,7 @@ class _SplashOrHomeState extends State<SplashOrHome> {
       );
     }
 
-    if (_loggedIn || _guest) {
+    if (_isAuthenticated) {
       return const GradientBackground(child: HomeScreenWrapper());
     } else {
       return const GradientBackground(child: LoginScreen());

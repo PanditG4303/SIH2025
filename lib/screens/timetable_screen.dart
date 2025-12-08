@@ -25,9 +25,9 @@ class _TimetableScreenState extends State<TimetableScreen> {
   Future<void> _load() async {
     final raw = await StorageService.loadTimetable();
     setState(() {
-      _entries =
-          raw.map((e) => TimetableEntry.fromJson(Map<String, dynamic>.from(e)))
-              .toList();
+      _entries = raw
+          .map((e) => TimetableEntry.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
     });
   }
 
@@ -39,9 +39,7 @@ class _TimetableScreenState extends State<TimetableScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final todays = _entries
-        .where((e) => e.weekday == _selectedDay)
-        .toList()
+    final todays = _entries.where((e) => e.weekday == _selectedDay).toList()
       ..sort((a, b) => a.startTime.compareTo(b.startTime));
 
     return Scaffold(
@@ -49,7 +47,8 @@ class _TimetableScreenState extends State<TimetableScreen> {
       appBar: AppBar(
         title: Text(
           "Timetable",
-          style: TextStyle(color: isDark ? AppColors.textDarkMode : Colors.black87),
+          style: TextStyle(
+              color: isDark ? AppColors.textDarkMode : Colors.black87),
         ),
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -58,7 +57,7 @@ class _TimetableScreenState extends State<TimetableScreen> {
         children: [
           const SizedBox(height: 6),
           _dayChips(isDark),
-          
+
           // Add button moved below the days bar
           _addButton(isDark),
 
@@ -68,7 +67,8 @@ class _TimetableScreenState extends State<TimetableScreen> {
                     child: Text(
                       "No classes added for this day.",
                       style: TextStyle(
-                        color: isDark ? AppColors.textLightDark : Colors.black54,
+                        color:
+                            isDark ? AppColors.textLightDark : Colors.black54,
                       ),
                     ),
                   )
@@ -97,30 +97,44 @@ class _TimetableScreenState extends State<TimetableScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
               decoration: BoxDecoration(
                 // Selected: filled with pastel lavender, Unselected: outlined
-                color: sel 
-                    ? (isDark ? AppColors.mauveDark : const Color(0xFFE8D4F0)) // pastel lavender
+                color: sel
+                    ? (isDark
+                        ? AppColors.mauveDark
+                        : const Color(0xFFE8D4F0)) // pastel lavender
                     : Colors.transparent,
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(
                   color: sel
-                      ? (isDark ? AppColors.mauveDark : const Color(0xFFD4A5E0)) // lavender border
-                      : (isDark ? AppColors.textLightDark.withOpacity(0.4) : AppColors.salmon.withOpacity(0.5)),
+                      ? (isDark
+                          ? AppColors.mauveDark
+                          : const Color(0xFFD4A5E0)) // lavender border
+                      : (isDark
+                          ? AppColors.textLightDark.withAlpha(102)
+                          : AppColors.salmon.withAlpha(128)),
                   width: sel ? 2 : 1.5,
                 ),
-                boxShadow: sel ? [
-                  BoxShadow(
-                    color: (isDark ? AppColors.mauveDark : const Color(0xFFE8D4F0)).withOpacity(0.4),
-                    blurRadius: 8,
-                    offset: const Offset(0, 3),
-                  ),
-                ] : null,
+                boxShadow: sel
+                    ? [
+                        BoxShadow(
+                          color: (isDark
+                                  ? AppColors.mauveDark
+                                  : const Color(0xFFE8D4F0))
+                              .withAlpha(102),
+                          blurRadius: 8,
+                          offset: const Offset(0, 3),
+                        ),
+                      ]
+                    : null,
               ),
               child: Center(
                 child: Text(
                   _dayName(day),
                   style: TextStyle(
-                    color: sel 
-                        ? (isDark ? Colors.white : const Color(0xFF6B3A7D)) // dark purple text when selected
+                    color: sel
+                        ? (isDark
+                            ? Colors.white
+                            : const Color(
+                                0xFF6B3A7D)) // dark purple text when selected
                         : (isDark ? AppColors.textLightDark : Colors.black54),
                     fontWeight: sel ? FontWeight.bold : FontWeight.w500,
                     fontSize: 14,
@@ -150,25 +164,27 @@ class _TimetableScreenState extends State<TimetableScreen> {
             borderRadius: BorderRadius.circular(24),
             boxShadow: [
               BoxShadow(
-                color: (isDark ? Colors.black : AppColors.salmon).withOpacity(0.2),
+                color: (isDark ? Colors.black : AppColors.salmon).withAlpha(51),
                 blurRadius: 16,
                 offset: const Offset(0, 6),
               ),
               BoxShadow(
-                color: (isDark ? Colors.black : Colors.black).withOpacity(0.05),
+                color: (isDark ? Colors.black : Colors.black).withAlpha(13),
                 blurRadius: 4,
                 offset: const Offset(0, 2),
               ),
             ],
           ),
           child: Card(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-            color: isDark 
-                ? AppColors.cardDark.withOpacity(0.9)
-                : Colors.white.withOpacity(0.9),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+            color: isDark
+                ? AppColors.cardDark.withAlpha(230)
+                : Colors.white.withAlpha(230),
             elevation: 0,
             child: ListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
               title: Text(
                 e.subject,
                 style: TextStyle(
@@ -178,8 +194,8 @@ class _TimetableScreenState extends State<TimetableScreen> {
               ),
               subtitle: Text(
                 "${e.startTime} - ${e.endTime}"
-                    " • ${e.teacher.isEmpty ? 'Teacher' : e.teacher}"
-                    "${e.room.isEmpty ? '' : ' • Room ${e.room}'}",
+                " • ${e.teacher.isEmpty ? 'Teacher' : e.teacher}"
+                "${e.room.isEmpty ? '' : ' • Room ${e.room}'}",
                 style: TextStyle(
                   color: isDark ? AppColors.textLightDark : Colors.black54,
                 ),
@@ -192,17 +208,21 @@ class _TimetableScreenState extends State<TimetableScreen> {
                 color: isDark ? AppColors.cardDark : Colors.white,
                 itemBuilder: (_) => [
                   PopupMenuItem(
-                    value: 'edit', 
+                    value: 'edit',
                     child: Text(
                       "Edit",
-                      style: TextStyle(color: isDark ? AppColors.textDarkMode : Colors.black87),
+                      style: TextStyle(
+                          color:
+                              isDark ? AppColors.textDarkMode : Colors.black87),
                     ),
                   ),
                   PopupMenuItem(
-                    value: 'delete', 
+                    value: 'delete',
                     child: Text(
                       "Delete",
-                      style: TextStyle(color: isDark ? AppColors.textDarkMode : Colors.black87),
+                      style: TextStyle(
+                          color:
+                              isDark ? AppColors.textDarkMode : Colors.black87),
                     ),
                   ),
                 ],
@@ -223,7 +243,8 @@ class _TimetableScreenState extends State<TimetableScreen> {
           borderRadius: BorderRadius.circular(24),
           boxShadow: [
             BoxShadow(
-              color: (isDark ? AppColors.salmonDark : AppColors.salmon).withOpacity(0.4),
+              color: (isDark ? AppColors.salmonDark : AppColors.salmon)
+                  .withAlpha(102),
               blurRadius: 12,
               offset: const Offset(0, 4),
             ),
@@ -269,13 +290,15 @@ class _TimetableScreenState extends State<TimetableScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             DropdownButtonFormField(
-              value: day,
+              initialValue: day,
               decoration: InputDecoration(
                 labelText: "Day",
-                labelStyle: TextStyle(color: isDark ? AppColors.textLightDark : Colors.black54),
+                labelStyle: TextStyle(
+                    color: isDark ? AppColors.textLightDark : Colors.black54),
               ),
               dropdownColor: isDark ? AppColors.cardDark : Colors.white,
-              style: TextStyle(color: isDark ? AppColors.textDarkMode : Colors.black87),
+              style: TextStyle(
+                  color: isDark ? AppColors.textDarkMode : Colors.black87),
               items: List.generate(7, (i) {
                 final d = i + 1;
                 return DropdownMenuItem(
@@ -286,46 +309,53 @@ class _TimetableScreenState extends State<TimetableScreen> {
               onChanged: (v) => day = v!,
             ),
             const SizedBox(height: 12),
-
             TextField(
               decoration: InputDecoration(
                 labelText: "Subject",
-                labelStyle: TextStyle(color: isDark ? AppColors.textLightDark : Colors.black54),
+                labelStyle: TextStyle(
+                    color: isDark ? AppColors.textLightDark : Colors.black54),
               ),
-              style: TextStyle(color: isDark ? AppColors.textDarkMode : Colors.black87),
+              style: TextStyle(
+                  color: isDark ? AppColors.textDarkMode : Colors.black87),
               controller: subject,
             ),
             const SizedBox(height: 12),
-
             TextField(
               decoration: InputDecoration(
                 labelText: "Teacher",
-                labelStyle: TextStyle(color: isDark ? AppColors.textLightDark : Colors.black54),
+                labelStyle: TextStyle(
+                    color: isDark ? AppColors.textLightDark : Colors.black54),
               ),
-              style: TextStyle(color: isDark ? AppColors.textDarkMode : Colors.black87),
+              style: TextStyle(
+                  color: isDark ? AppColors.textDarkMode : Colors.black87),
               controller: teacher,
             ),
             const SizedBox(height: 12),
-
             TextField(
               decoration: InputDecoration(
                 labelText: "Room",
-                labelStyle: TextStyle(color: isDark ? AppColors.textLightDark : Colors.black54),
+                labelStyle: TextStyle(
+                    color: isDark ? AppColors.textLightDark : Colors.black54),
               ),
-              style: TextStyle(color: isDark ? AppColors.textDarkMode : Colors.black87),
+              style: TextStyle(
+                  color: isDark ? AppColors.textDarkMode : Colors.black87),
               controller: room,
             ),
             const SizedBox(height: 12),
-
             Row(
               children: [
                 Expanded(
                   child: TextField(
                     decoration: InputDecoration(
                       labelText: "Start",
-                      labelStyle: TextStyle(color: isDark ? AppColors.textLightDark : Colors.black54),
+                      labelStyle: TextStyle(
+                          color: isDark
+                              ? AppColors.textLightDark
+                              : Colors.black54),
                     ),
-                    style: TextStyle(color: isDark ? AppColors.textDarkMode : Colors.black87),
+                    style: TextStyle(
+                        color:
+                            isDark ? AppColors.textDarkMode : Colors.black87),
                     controller: start,
                   ),
                 ),
@@ -334,16 +364,20 @@ class _TimetableScreenState extends State<TimetableScreen> {
                   child: TextField(
                     decoration: InputDecoration(
                       labelText: "End",
-                      labelStyle: TextStyle(color: isDark ? AppColors.textLightDark : Colors.black54),
+                      labelStyle: TextStyle(
+                          color: isDark
+                              ? AppColors.textLightDark
+                              : Colors.black54),
                     ),
-                    style: TextStyle(color: isDark ? AppColors.textDarkMode : Colors.black87),
+                    style: TextStyle(
+                        color:
+                            isDark ? AppColors.textDarkMode : Colors.black87),
                     controller: end,
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 12),
-
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
@@ -373,7 +407,6 @@ class _TimetableScreenState extends State<TimetableScreen> {
                 },
               ),
             ),
-
             const SizedBox(height: 18),
           ],
         ),

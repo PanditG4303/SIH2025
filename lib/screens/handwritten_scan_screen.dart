@@ -130,8 +130,8 @@ class _HandwrittenScanScreenState extends State<HandwrittenScanScreen> {
         } catch (_) {
           // If decoding fails, just save original
           final docs = await getApplicationDocumentsDirectory();
-          final outFile = File(
-              p.join(docs.path, "scan_${DateTime.now().millisecondsSinceEpoch}.jpg"));
+          final outFile = File(p.join(
+              docs.path, "scan_${DateTime.now().millisecondsSinceEpoch}.jpg"));
           await outFile.writeAsBytes(jpegBytes, flush: true);
           return _ScannedPage(file: outFile, thumbnailBytes: jpegBytes);
         }
@@ -139,8 +139,8 @@ class _HandwrittenScanScreenState extends State<HandwrittenScanScreen> {
 
       if (decoded == null) {
         final docs = await getApplicationDocumentsDirectory();
-        final outFile = File(
-            p.join(docs.path, "scan_${DateTime.now().millisecondsSinceEpoch}.jpg"));
+        final outFile = File(p.join(
+            docs.path, "scan_${DateTime.now().millisecondsSinceEpoch}.jpg"));
         await outFile.writeAsBytes(jpegBytes, flush: true);
         return _ScannedPage(file: outFile, thumbnailBytes: jpegBytes);
       }
@@ -192,16 +192,18 @@ class _HandwrittenScanScreenState extends State<HandwrittenScanScreen> {
       }
 
       // Encode final image
-      final processedBytes = Uint8List.fromList(img.encodeJpg(work, quality: 88));
+      final processedBytes =
+          Uint8List.fromList(img.encodeJpg(work, quality: 88));
 
       // Create thumbnail for preview (smaller size for faster loading)
       final thumbnail = img.copyResize(work, width: 200);
-      final thumbnailBytes = Uint8List.fromList(img.encodeJpg(thumbnail, quality: 75));
+      final thumbnailBytes =
+          Uint8List.fromList(img.encodeJpg(thumbnail, quality: 75));
 
       // Save to file
       final docs = await getApplicationDocumentsDirectory();
-      final outFile = File(
-          p.join(docs.path, "scan_${DateTime.now().millisecondsSinceEpoch}.jpg"));
+      final outFile = File(p.join(
+          docs.path, "scan_${DateTime.now().millisecondsSinceEpoch}.jpg"));
       await outFile.writeAsBytes(processedBytes, flush: true);
 
       return _ScannedPage(file: outFile, thumbnailBytes: thumbnailBytes);
@@ -210,11 +212,12 @@ class _HandwrittenScanScreenState extends State<HandwrittenScanScreen> {
       // Fallback: just copy the original file
       try {
         final docs = await getApplicationDocumentsDirectory();
-        final outFile = File(
-            p.join(docs.path, "scan_${DateTime.now().millisecondsSinceEpoch}.jpg"));
+        final outFile = File(p.join(
+            docs.path, "scan_${DateTime.now().millisecondsSinceEpoch}.jpg"));
         await input.copy(outFile.path);
         final bytes = await outFile.readAsBytes();
-        return _ScannedPage(file: outFile, thumbnailBytes: Uint8List.fromList(bytes));
+        return _ScannedPage(
+            file: outFile, thumbnailBytes: Uint8List.fromList(bytes));
       } catch (_) {
         return null;
       }
@@ -262,7 +265,7 @@ class _HandwrittenScanScreenState extends State<HandwrittenScanScreen> {
 
       for (final page in _pages) {
         final bytes = await page.file.readAsBytes();
-        
+
         // Create PDF page with proper margins
         pdf.addPage(
           pw.Page(
@@ -294,7 +297,7 @@ class _HandwrittenScanScreenState extends State<HandwrittenScanScreen> {
       final title = _titleController.text.trim().isEmpty
           ? "Scanned Notes"
           : _titleController.text.trim();
-          
+
       notes.add({
         "title": title,
         "timestamp": DateTime.now().toIso8601String(),
@@ -309,7 +312,6 @@ class _HandwrittenScanScreenState extends State<HandwrittenScanScreen> {
 
       // Show success dialog with options
       _showSaveSuccessDialog(outFile, title);
-      
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
@@ -325,11 +327,11 @@ class _HandwrittenScanScreenState extends State<HandwrittenScanScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Row(
+        title: const Row(
           children: [
             Icon(Icons.check_circle, color: Colors.green, size: 28),
-            const SizedBox(width: 10),
-            const Text("PDF Saved!"),
+            SizedBox(width: 10),
+            Text("PDF Saved!"),
           ],
         ),
         content: Column(
@@ -360,7 +362,8 @@ class _HandwrittenScanScreenState extends State<HandwrittenScanScreen> {
                 context,
                 MaterialPageRoute(
                   builder: (_) => NoteShareQR(
-                    note: '{"type":"pdf","title":"$title","filePath":"${pdfFile.path}","fileType":"pdf"}',
+                    note:
+                        '{"type":"pdf","title":"$title","filePath":"${pdfFile.path}","fileType":"pdf"}',
                     detailedness: 1.0,
                   ),
                 ),
@@ -407,7 +410,7 @@ class _HandwrittenScanScreenState extends State<HandwrittenScanScreen> {
                   borderRadius: BorderRadius.circular(16),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.2),
+                      color: Colors.black.withAlpha(51), // ~0.2 opacity
                       blurRadius: 20,
                       offset: const Offset(0, 10),
                     ),
@@ -442,7 +445,8 @@ class _HandwrittenScanScreenState extends State<HandwrittenScanScreen> {
             children: [
               CircularProgressIndicator(color: Colors.white),
               SizedBox(height: 16),
-              Text("Initializing camera...", style: TextStyle(color: Colors.white)),
+              Text("Initializing camera...",
+                  style: TextStyle(color: Colors.white)),
             ],
           ),
         ),
@@ -460,7 +464,7 @@ class _HandwrittenScanScreenState extends State<HandwrittenScanScreen> {
             child: CameraPreview(_cameraController!),
           ),
         ),
-        
+
         // Flash toggle
         Positioned(
           top: 10,
@@ -470,7 +474,7 @@ class _HandwrittenScanScreenState extends State<HandwrittenScanScreen> {
             child: Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: Colors.black.withOpacity(0.5),
+                color: Colors.black.withAlpha(128), // ~0.5 opacity
                 shape: BoxShape.circle,
               ),
               child: Icon(
@@ -481,7 +485,7 @@ class _HandwrittenScanScreenState extends State<HandwrittenScanScreen> {
             ),
           ),
         ),
-        
+
         // Hint text
         Positioned(
           bottom: 10,
@@ -491,7 +495,7 @@ class _HandwrittenScanScreenState extends State<HandwrittenScanScreen> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               decoration: BoxDecoration(
-                color: Colors.black.withOpacity(0.6),
+                color: Colors.black.withAlpha(153), // ~0.6 opacity
                 borderRadius: BorderRadius.circular(20),
               ),
               child: const Text(
@@ -504,8 +508,6 @@ class _HandwrittenScanScreenState extends State<HandwrittenScanScreen> {
       ],
     );
   }
-
-
 
   String _filterLabel(ScanFilter f) {
     switch (f) {
@@ -552,21 +554,29 @@ class _HandwrittenScanScreenState extends State<HandwrittenScanScreen> {
               onTap: () => setState(() => _filter = f),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                 decoration: BoxDecoration(
-                  color: selected ? AppColors.salmon : Colors.white.withOpacity(0.8),
+                  color: selected
+                      ? AppColors.salmon
+                      : Colors.white.withAlpha(204), // ~0.8 opacity
                   borderRadius: BorderRadius.circular(25),
                   border: Border.all(
-                    color: selected ? AppColors.salmon : Colors.grey.withOpacity(0.3),
+                    color: selected
+                        ? AppColors.salmon
+                        : Colors.grey.withAlpha(77), // ~0.3 opacity
                     width: 1.5,
                   ),
-                  boxShadow: selected ? [
-                    BoxShadow(
-                      color: AppColors.salmon.withOpacity(0.4),
-                      blurRadius: 8,
-                      offset: const Offset(0, 3),
-                    ),
-                  ] : null,
+                  boxShadow: selected
+                      ? [
+                          BoxShadow(
+                            color:
+                                AppColors.salmon.withAlpha(102), // ~0.4 opacity
+                            blurRadius: 8,
+                            offset: const Offset(0, 3),
+                          ),
+                        ]
+                      : null,
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -631,10 +641,12 @@ class _HandwrittenScanScreenState extends State<HandwrittenScanScreen> {
                         height: 68,
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: AppColors.salmon.withOpacity(0.5)),
+                          border: Border.all(
+                              color: AppColors.salmon
+                                  .withAlpha(128)), // ~0.5 opacity
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withOpacity(0.1),
+                              color: Colors.black.withAlpha(26), // ~0.1 opacity
                               blurRadius: 4,
                               offset: const Offset(0, 2),
                             ),
@@ -664,7 +676,8 @@ class _HandwrittenScanScreenState extends State<HandwrittenScanScreen> {
                               color: Colors.red,
                               shape: BoxShape.circle,
                             ),
-                            child: const Icon(Icons.close, color: Colors.white, size: 12),
+                            child: const Icon(Icons.close,
+                                color: Colors.white, size: 12),
                           ),
                         ),
                       ),
@@ -673,7 +686,8 @@ class _HandwrittenScanScreenState extends State<HandwrittenScanScreen> {
                   const SizedBox(height: 4),
                   Text(
                     "${i + 1}",
-                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                    style: const TextStyle(
+                        fontSize: 11, fontWeight: FontWeight.w600),
                   ),
                 ],
               ),
@@ -709,9 +723,10 @@ class _HandwrittenScanScreenState extends State<HandwrittenScanScreen> {
                 padding: const EdgeInsets.only(right: 8),
                 child: Center(
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     decoration: BoxDecoration(
-                      color: AppColors.salmon.withOpacity(0.2),
+                      color: AppColors.salmon.withAlpha(51), // ~0.2 opacity
                       borderRadius: BorderRadius.circular(16),
                     ),
                     child: Text(
@@ -738,14 +753,15 @@ class _HandwrittenScanScreenState extends State<HandwrittenScanScreen> {
                 decoration: InputDecoration(
                   labelText: "PDF Title",
                   labelStyle: TextStyle(color: Colors.grey[600]),
-                  prefixIcon: Icon(Icons.title, color: AppColors.salmon),
+                  prefixIcon: const Icon(Icons.title, color: AppColors.salmon),
                   filled: true,
-                  fillColor: Colors.white.withOpacity(0.9),
+                  fillColor: Colors.white.withAlpha(230), // ~0.9 opacity
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(16),
                     borderSide: BorderSide.none,
                   ),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                 ),
               ),
             ),
@@ -758,7 +774,7 @@ class _HandwrittenScanScreenState extends State<HandwrittenScanScreen> {
                   borderRadius: BorderRadius.circular(20),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.2),
+                      color: Colors.black.withAlpha(51), // ~0.2 opacity
                       blurRadius: 15,
                       offset: const Offset(0, 8),
                     ),
@@ -787,11 +803,11 @@ class _HandwrittenScanScreenState extends State<HandwrittenScanScreen> {
                   // Undo button
                   Container(
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.9),
+                      color: Colors.white.withAlpha(230), // ~0.9 opacity
                       shape: BoxShape.circle,
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.1),
+                          color: Colors.black.withAlpha(26), // ~0.1 opacity
                           blurRadius: 8,
                           offset: const Offset(0, 3),
                         ),
@@ -807,9 +823,9 @@ class _HandwrittenScanScreenState extends State<HandwrittenScanScreen> {
                       ),
                     ),
                   ),
-                  
+
                   const Spacer(),
-                  
+
                   // Capture button
                   GestureDetector(
                     onTap: _isCapturing ? null : _capturePage,
@@ -825,7 +841,8 @@ class _HandwrittenScanScreenState extends State<HandwrittenScanScreen> {
                         ),
                         boxShadow: [
                           BoxShadow(
-                            color: AppColors.salmon.withOpacity(0.4),
+                            color:
+                                AppColors.salmon.withAlpha(102), // ~0.4 opacity
                             blurRadius: 12,
                             offset: const Offset(0, 4),
                           ),
@@ -838,13 +855,14 @@ class _HandwrittenScanScreenState extends State<HandwrittenScanScreen> {
                                 height: 30,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 3,
-                                  valueColor: AlwaysStoppedAnimation(AppColors.salmon),
+                                  valueColor:
+                                      AlwaysStoppedAnimation(AppColors.salmon),
                                 ),
                               )
                             : Container(
                                 width: 54,
                                 height: 54,
-                                decoration: BoxDecoration(
+                                decoration: const BoxDecoration(
                                   shape: BoxShape.circle,
                                   color: AppColors.salmon,
                                 ),
@@ -857,29 +875,33 @@ class _HandwrittenScanScreenState extends State<HandwrittenScanScreen> {
                       ),
                     ),
                   ),
-                  
+
                   const Spacer(),
-                  
+
                   // Save button
                   AnimatedContainer(
                     duration: const Duration(milliseconds: 200),
                     child: ElevatedButton.icon(
-                      onPressed: _pages.isEmpty || _savingPdf ? null : _saveAsPdf,
+                      onPressed:
+                          _pages.isEmpty || _savingPdf ? null : _saveAsPdf,
                       icon: _savingPdf
                           ? const SizedBox(
                               width: 18,
                               height: 18,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                valueColor: AlwaysStoppedAnimation(Colors.white),
+                                valueColor:
+                                    AlwaysStoppedAnimation(Colors.white),
                               ),
                             )
                           : const Icon(Icons.picture_as_pdf, size: 20),
                       label: Text(_savingPdf ? "Saving..." : "Save"),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: _pages.isEmpty ? Colors.grey : AppColors.salmon,
+                        backgroundColor:
+                            _pages.isEmpty ? Colors.grey : AppColors.salmon,
                         foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 16, vertical: 12),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(20),
                         ),
